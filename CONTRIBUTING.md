@@ -16,6 +16,16 @@ Thanks for helping with thndr-mcp, an unofficial community project (see [DISCLAI
   before every commit (coverage above 95%), Conventional Commits, and an independent review before merging. Record
   architectural decisions as ADRs in [docs/adr](docs/adr/README.md).
 
+## Dependency overrides
+
+`package.json` `overrides` pins patched versions of transitive dev dependencies that `npm audit fix` cannot reach.
+Dependabot cannot move an overridden package, so drop each override once its condition holds:
+
+| Override | Why | Remove when |
+| --- | --- | --- |
+| `tsup` → `esbuild ^0.28.2` | tsup 8 allows only esbuild `^0.27` (GHSA-g7r4-m6w7-qqqr) | tsup allows esbuild `^0.28` |
+| `js-beautify` → `glob ^15.0.8`, `editorconfig` → `minimatch ^11.0.18` | js-beautify 2.0.3 pulls vulnerable glob 13 / minimatch 10 | js-beautify depends on glob ≥ 15 and editorconfig on minimatch ≥ 11 |
+
 ## Versions and releases
 
 - Versions follow [Semantic Versioning](https://semver.org) and are cut by
