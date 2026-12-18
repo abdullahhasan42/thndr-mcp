@@ -73,5 +73,14 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.0.3"
+  },
+  "overrides": {
+    "esbuild": "^0.28.2",
+    "js-beautify": {
+      "glob": "^15.0.8",
+      "editorconfig": {
+        "minimatch": "^11.0.18"
+      }
+    }
   }
 }
