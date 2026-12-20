@@ -13,6 +13,11 @@ export interface AppConfig {
   /** Device name in the login approval deep link (shown as a QR code, so keep it short). */
   deviceName: string;
   /**
+   * Account access. On unless `THNDR_ACCOUNT=off` (privacy mode, ADR 0024): then no portfolio or notification tools
+   * are registered, account paths are refused by the HTTP client and money keys are stripped from every response.
+   */
+  accountAccess: boolean;
+  /**
    * Login on demand in the MCP server (`THNDR_LOGIN_ON_DEMAND`). On by default; `off` makes a call without a session
    * fail with its auth error instead of opening the browser login page, for unattended callers.
    */
@@ -34,6 +39,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       env.THNDR_USER_AGENT ||
       'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 thndr-mcp',
     deviceName: env.THNDR_DEVICE_NAME || 'thndr-mcp',
+    accountAccess: !isOff(env.THNDR_ACCOUNT),
     loginOnDemand: !isOff(env.THNDR_LOGIN_ON_DEMAND),
   };
 }

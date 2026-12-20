@@ -14,6 +14,7 @@ describe('loadConfig', () => {
     expect(c.sessionFile).toMatch(/thndr-mcp[/\\]session\.json$/);
     expect(c.userAgent).toContain('thndr-mcp');
     expect(c.deviceName).toBe('thndr-mcp');
+    expect(c.accountAccess).toBe(true);
     expect(c.loginOnDemand).toBe(true);
   });
 
@@ -27,6 +28,7 @@ describe('loadConfig', () => {
       THNDR_LOG_LEVEL: 'debug',
       THNDR_USER_AGENT: 'ua',
       THNDR_DEVICE_NAME: 'my-laptop',
+      THNDR_ACCOUNT: 'off',
       THNDR_LOGIN_ON_DEMAND: 'off',
     });
     expect(c).toEqual({
@@ -38,8 +40,18 @@ describe('loadConfig', () => {
       logLevel: 'debug',
       userAgent: 'ua',
       deviceName: 'my-laptop',
+      accountAccess: false,
       loginOnDemand: false,
     });
+  });
+
+  it('turns privacy mode on only for off, false, 0 or no', () => {
+    for (const value of ['off', 'OFF', '0', 'no', ' false ']) {
+      expect(loadConfig({ THNDR_ACCOUNT: value }).accountAccess).toBe(false);
+    }
+    for (const value of ['', 'on', 'true', 'maybe']) {
+      expect(loadConfig({ THNDR_ACCOUNT: value }).accountAccess).toBe(true);
+    }
   });
 
   it('keeps login on demand unless it is switched off', () => {
