@@ -12,6 +12,7 @@ import { parseTimestamp, toNumber, toStringOrNull } from '../../../data-sources/
 import { type Candle, type CandleResolution, createCandle } from '../../../domain/market-data/candle';
 import type { Instrument, Quote } from '../../../domain/market-data/instrument';
 import type { BookLevel, OrderBook, TapeTrade, TradeSide } from '../../../domain/market-data/order-book';
+import type { MarketWatchRow } from '../../../domain/market-data/repository';
 import { AssetId } from '../../../domain/shared-kernel/asset-id';
 import { type Market, parseAssetClass } from '../../../domain/shared-kernel/market';
 import type { Currency } from '../../../domain/shared-kernel/money';
@@ -320,6 +321,22 @@ export function toTapeTrade(dto: TradeDto | null | undefined): TapeTrade | null 
     time: parseTimestamp(dto.time),
     cursor,
   });
+}
+
+/**
+ * One market watch row with every scalar field kept as Thndr names it (objects and arrays dropped, so the row stays
+ * flat). Rows without an `asset_id` are rejected.
+ */
+export function toMarketWatchRow(dto: Record<string, unknown> | null | undefined): MarketWatchRow | null {
+  if (!dto || typeof dto !== 'object' || typeof dto.asset_id !== 'string' || dto.asset_id === '') return null;
+  const row: Record<string, string | number | boolean | null> = {};
+  for (const [key, value] of Object.entries(dto)) {
+    // Parsed JSON has no NaN or Infinity, so every number is finite.
+    if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) {
+      row[key] = value as string | number | boolean | null;
+    }
+  }
+  return Object.freeze(row);
 }
 
 /** Maps every row of a list, dropping the ones the row mapper rejects (null). */
