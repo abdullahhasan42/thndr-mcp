@@ -12,6 +12,11 @@ export interface AppConfig {
   userAgent: string;
   /** Device name in the login approval deep link (shown as a QR code, so keep it short). */
   deviceName: string;
+  /**
+   * Account access. On unless `THNDR_ACCOUNT=off` (privacy mode, ADR 0024): then no portfolio or notification tools
+   * are registered, account paths are refused by the HTTP client and money keys are stripped from every response.
+   */
+  accountAccess: boolean;
 }
 
 /** `x-thndrx-runtime-version` of the ThndrX build the adapters were verified against (`npm run sync:api`). */
@@ -29,5 +34,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       env.THNDR_USER_AGENT ||
       'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 thndr-mcp',
     deviceName: env.THNDR_DEVICE_NAME || 'thndr-mcp',
+    accountAccess: !isOff(env.THNDR_ACCOUNT),
   };
+}
+
+/** `off`, `false`, `0` or `no` (any case) switch a default-on feature off. */
+function isOff(value: string | undefined): boolean {
+  return /^(off|false|0|no)$/i.test((value ?? '').trim());
 }

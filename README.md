@@ -163,6 +163,22 @@ Tool names follow the [IBKR MCP](docs/adr/0008-ibkr-mcp-as-reference.md) where T
 full object; call the matching query to see the new state (e.g. `create_watchlist` → `get_watchlist`,
 `update_alert` → `get_alert`). Details are in [`docs/use-cases`](docs/use-cases).
 
+## Privacy mode
+
+Set `THNDR_ACCOUNT=off` to give an agent market data, watchlists and alerts without your cash, holdings, orders or
+notifications ([ADR 0024](docs/adr/0024-privacy-mode-and-write-lock.md)). Unset, every tool is available as before.
+
+- The 12 portfolio tools, `get_notifications` and `mark_notifications_read` are removed. A removed tool is never
+  registered: the MCP server does not list it and the CLI has no such command.
+- Every HTTP client that carries the session token checks each request before it is sent
+  ([`account-guard.ts`](src/data-sources/thndr/account-guard.ts)). A path with an account segment (`orders`,
+  `positions`, `portfolio`, `wallet-and-portfolio`, `account-activities`, `savings`, `notifications`,
+  `funding-service` and others) is refused with `ACCESS_DENIED`.
+- Keys that carry account money (`cash`, `balance`, `buying_power`, `wallet`, `portfolio_value`, `cost_basis`,
+  `average_cost` and their variants) are stripped from every response at any depth.
+
+The login clients carry no token and skip these checks: login is a sequence of `POST`s and reads no account data.
+
 ## Configuration
 
 | Variable | Default | Purpose |
@@ -174,6 +190,7 @@ full object; call the matching query to see the new state (e.g. `create_watchlis
 | `THNDR_API_BASE_URL` / `THNDR_WEB_BASE_URL` | `https://prod.thndr.app` / `https://x.thndr.app/api` | API endpoints |
 | `THNDR_USER_AGENT` | Chrome-like | User agent of HTTP requests to Thndr |
 | `THNDR_DEVICE_NAME` | `thndr-mcp` | Device name in the login approval link (shown as a QR code; keep it short) |
+| `THNDR_ACCOUNT` | on | `off` turns on [privacy mode](#privacy-mode): no portfolio or notification tools, account paths refused |
 
 ## Development
 

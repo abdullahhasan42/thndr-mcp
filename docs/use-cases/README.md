@@ -41,6 +41,10 @@ exits 1 (2 for `INVALID_INPUT`). Common codes:
 `NOT_AUTHENTICATED`, `SESSION_EXPIRED`, `NOT_FOUND`, `UPSTREAM_ERROR` (with `status` / `upstreamCode` when known),
 business-rule codes such as `LOGIN_NOT_STARTED`, and `INTERNAL_ERROR` for anything unexpected.
 
+With `THNDR_ACCOUNT=off` (privacy mode, [ADR 0024](../adr/0024-privacy-mode-and-write-lock.md)) the composition root
+removes every Portfolio use case plus `get_notifications` and `mark_notifications_read` before either delivery
+mechanism sees the list, and the authenticated HTTP clients refuse account paths with `ACCESS_DENIED` before sending.
+
 ## Identity & Access — [details](identity-and-access.md)
 
 | MCP tool | CLI command | Use case | Thndr endpoint(s) | IBKR equivalent |
