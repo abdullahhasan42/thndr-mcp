@@ -160,7 +160,8 @@ Thndr account holder. Both run the same use-case class through `runAndPresent`
   3. Return the last trade's cursor as `nextCursor`.
 - **Alternative/error flows:** common errors. No trades → `nextCursor: null`.
 - **Output:** `ticker`, `trades` (`price`, `quantity`, `side` `BUY`/`SELL`/`UNKNOWN`, `time`, `cursor`),
-  `nextCursor`.
+  `nextCursor`. Thndr labels each print by the side that took liquidity: `BID` or `BUY` gives `BUY`, `ASK` or
+  `SELL` gives `SELL`, anything else `UNKNOWN`.
 - **Thndr endpoints:** resolve + `GET prod /assets-service/market-depth/v3/trades-book/{id}`.
 
 ## Market status — `get_market_status` (`GetMarketStatus`)
@@ -424,7 +425,7 @@ Thndr account holder. Both run the same use-case class through `runAndPresent`
   fruitsAndVegetables}`), `overnightRates` (`{date, depositRate, lendingRate}`), `treasuryBills` (`{date, oneMonth,
   threeMonths, sixMonths, nineMonths, twelveMonths}`), `unemployment` (`{period, year, quarter, rate}`), `units`.
   Values are percent; `change` is Thndr's `growth` (the change from the previous reading).
-- **Thndr endpoints:** `GET web /macros`.
+- **Thndr endpoints:** `GET krakend /macros/v1/egypt`; when that call fails, `GET web /macros` (same shape).
 
 ---
 

@@ -438,6 +438,10 @@ interface Trade {                                          // [C] names from laz
 }
 ```
 
+Since ThndrX 3.11 (live 2026-12-18) v3 prints carry `side: "BID"` or `"ASK"`: the book side that took liquidity, so
+`BID` is a buyer-initiated print and `ASK` a seller-initiated one. The translator maps `BID`/`BUY` to `BUY` and
+`ASK`/`SELL` to `SELL`, in any case; anything else stays `UNKNOWN`.
+
 ---
 
 ## 4. Watchlists
@@ -1043,6 +1047,10 @@ Percent keys (`_%` and growth rates) are already in percent.
 #### 8b. `GET x.thndr.app/api/macros`: Egypt macro data [C] [live-verified 2026-10-06]
 
 Evidence: `lazy_1328.9766ec277aa6dc9e.js:549`. No parameters.
+
+**ThndrX 3.11:** the Next.js route answers 404 (checked 2026-12-18). ThndrX now reads the same payload from KrakenD
+`GET /krakend-thndr-x/macros/v1/egypt` (client `Kc`, normal session token), which adds a `gdp` series. thndr-mcp
+reads the KrakenD route first and falls back to `/macros` when it fails or reports an `error_*` key inside a 200.
 
 ```ts
 interface MacrosResponse {
