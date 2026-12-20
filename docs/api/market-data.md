@@ -917,6 +917,10 @@ Evidence: `chunks_3073-1086eff233e85e69.js:917-929`.
 interface MarketStatus { is_active: boolean; /* + status/phase fields [I] */ }   // is_active [C]
 ```
 
+thndr-mcp reads `is_active`, `market_status` (upper-cased into `state`) and `next_open_time` / `next_close_time`
+(microsecond ISO strings, live 2026-12-18). The next-session times skip weekends and holidays, unlike
+`markets/hours`, which gives today's regular hours whatever the day.
+
 It is used by the charts to decide whether to append a live point or bar (`chunks_4856:466`, `chunks_2987:4386-4393`).
 
 #### 7b. `GET /market-service/markets/hours?market=<market>` [C]
