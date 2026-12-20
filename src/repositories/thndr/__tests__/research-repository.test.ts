@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeFetch, json, type Responder } from '../../../__tests__/support/fake-fetch';
-import { NotFoundError, UpstreamError } from '../../../application/errors';
+import { NotAuthenticatedError, NotFoundError, UpstreamError } from '../../../application/errors';
 import { ThndrHttpClient } from '../../../data-sources/thndr/http-client';
 import { AssetId } from '../../../domain/shared-kernel/asset-id';
 import { Ticker } from '../../../domain/shared-kernel/ticker';
@@ -167,6 +167,24 @@ describe('ThndrResearchRepository', () => {
       expect((await repo.getEconomicIndicators()).description).toBe('Legacy');
       expect(fetch.calls[1]?.url).toBe(`${WEB}/macros`);
     }
+  });
+
+  it('reports the KrakenD error when the old macros route fails too', async () => {
+    const { fetch, repo } = setup(
+      () => json({ error_macros: { http_status_code: 503, http_body: '' } }),
+      () => json({ detail: 'Not Found' }, 404),
+    );
+    await expect(repo.getEconomicIndicators()).rejects.toThrow(/503/);
+    expect(fetch.calls).toHaveLength(2);
+  });
+
+  it('does not try the old macros route when the session is rejected', async () => {
+    const { fetch, repo } = setup(
+      () => json({}, 401),
+      () => json({}, 401),
+    );
+    await expect(repo.getEconomicIndicators()).rejects.toBeInstanceOf(NotAuthenticatedError);
+    expect(fetch.calls.every((c) => !c.url.startsWith(WEB))).toBe(true);
   });
 
   it('reads Thndr’s yearly return from the asset details', async () => {

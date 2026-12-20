@@ -1054,7 +1054,8 @@ Evidence: `lazy_1328.9766ec277aa6dc9e.js:549`. No parameters.
 
 **ThndrX 3.11:** the Next.js route answers 404 (checked 2026-12-18). ThndrX now reads the same payload from KrakenD
 `GET /krakend-thndr-x/macros/v1/egypt` (client `Kc`, normal session token), which adds a `gdp` series. thndr-mcp
-reads the KrakenD route first and falls back to `/macros` when it fails or reports an `error_*` key inside a 200.
+reads the KrakenD route first and falls back to `/macros` when Thndr answers it with an HTTP error or an `error_*`
+key inside a 200. If the fallback fails too, the KrakenD error is reported; auth and network errors are not retried.
 
 ```ts
 interface MacrosResponse {
