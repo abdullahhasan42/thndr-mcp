@@ -84,9 +84,9 @@ describe('GetListingFlags', () => {
 
   it('picks symbols by ticker, Reuters code or id, reports missing ones and filters restricted rows', async () => {
     const { useCase, repository } = build();
-    const out = await useCase.run({ symbols: ['comi', 'UTOP', 'NOPE'], restrictedOnly: true });
+    const out = await useCase.run({ symbols: ['comi', 'UTOP', 'NOPE', 'odd'], restrictedOnly: true });
     expect(repository.calls.getListingDetails).toEqual([[COMI_ID, UTOP_ID]]);
-    expect(out.missing).toEqual(['NOPE']);
+    expect(out.missing).toEqual(['NOPE', 'odd']);
     expect(out.rows.map((r) => r.ticker)).toEqual(['UTOP']);
     expect(out.count).toBe(1);
     expect(out.summary.shariahCompliant).toBe(0);

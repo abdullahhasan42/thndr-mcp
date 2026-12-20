@@ -64,7 +64,8 @@ export class GetListingFlags extends Query<typeof input, ListingFlagsView> {
       picked = [];
       for (const symbol of params.symbols) {
         const row = board.find((r) => matchesMarketWatchRow(r, symbol));
-        if (row) picked.push(row);
+        // A row without a usable asset id cannot be looked up, so it counts as missing.
+        if (row && AssetId.isAssetId(String(row.asset_id))) picked.push(row);
         else missing.push(symbol);
       }
     }
