@@ -81,7 +81,7 @@ describe('stripAccountKeys', () => {
     expect(stripAccountKeys(3)).toBe(0);
   });
 
-  it('never matches marketwatch fields', () => {
+  it('never matches market watch or financials fields', () => {
     for (const key of [
       'ask_price',
       'avg_change',
@@ -89,6 +89,8 @@ describe('stripAccountKeys', () => {
       'total_buy',
       'listed_shares',
       'pe_ratio',
+      'cash_ratio',
+      'total_cash_and_cash_equivalents',
     ]) {
       expect(ACCOUNT_KEY_RE.test(key)).toBe(false);
     }
