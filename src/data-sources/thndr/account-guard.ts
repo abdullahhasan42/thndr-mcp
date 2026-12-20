@@ -41,9 +41,12 @@ export function isAccountPath(path: string): boolean {
     .some((segment) => ACCOUNT_SEGMENTS.has(segment) || segment.startsWith('max-cash'));
 }
 
-/** Response keys that carry money held in the account. Market fields (prices, volumes, averages) never match. */
+/**
+ * Response keys that carry money held in the account. Market fields (prices, volumes, averages) never match, and
+ * neither do ratios such as the financials' `cash_ratio`.
+ */
 export const ACCOUNT_KEY_RE =
-  /^(cash|cash_[a-z0-9_]*|[a-z0-9_]*_cash|balance|balance_[a-z0-9_]*|[a-z0-9_]*_balance|buying_power|purchasing_power|wallet|wallet_[a-z0-9_]*|portfolio_value|cost_basis|average_cost|avg_cost)$/i;
+  /^(?![a-z0-9_]*_ratio$)(cash|cash_[a-z0-9_]*|[a-z0-9_]*_cash|balance|balance_[a-z0-9_]*|[a-z0-9_]*_balance|buying_power|purchasing_power|wallet|wallet_[a-z0-9_]*|portfolio_value|cost_basis|average_cost|avg_cost)$/i;
 
 /**
  * Removes every account key from `payload`, at any depth, in place. Returns how many keys were removed, so the caller

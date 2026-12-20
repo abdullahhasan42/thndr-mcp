@@ -42,11 +42,11 @@ describe('loadConfig', () => {
     });
   });
 
-  it('turns privacy mode on only for off, false, 0 or no', () => {
-    for (const value of ['off', 'OFF', '0', 'no', ' false ']) {
+  it('turns privacy mode on for off and for any value it does not recognise', () => {
+    for (const value of ['off', 'OFF', '0', 'no', ' false ', 'disabled', 'of']) {
       expect(loadConfig({ THNDR_ACCOUNT: value }).accountAccess).toBe(false);
     }
-    for (const value of ['', 'on', 'true', 'maybe']) {
+    for (const value of [undefined, '', ' ', 'on', 'ON', 'true', '1', ' yes ']) {
       expect(loadConfig({ THNDR_ACCOUNT: value }).accountAccess).toBe(true);
     }
   });

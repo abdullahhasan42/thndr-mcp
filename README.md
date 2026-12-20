@@ -166,7 +166,8 @@ full object; call the matching query to see the new state (e.g. `create_watchlis
 ## Privacy mode
 
 Set `THNDR_ACCOUNT=off` to give an agent market data, watchlists and alerts without your cash, holdings, orders or
-notifications ([ADR 0024](docs/adr/0024-privacy-mode-and-write-lock.md)). Unset, every tool is available as before.
+notifications ([ADR 0024](docs/adr/0024-privacy-mode-and-write-lock.md)). Unset or `on`, every tool is available as
+before. Any value it does not recognise also turns privacy mode on, so a typo keeps your account hidden.
 
 - The 12 portfolio tools, `get_notifications` and `mark_notifications_read` are removed. A removed tool is never
   registered: the MCP server does not list it and the CLI has no such command.
@@ -178,6 +179,8 @@ notifications ([ADR 0024](docs/adr/0024-privacy-mode-and-write-lock.md)). Unset,
   `average_cost` and their variants) are stripped from every response at any depth.
 
 The login clients carry no token and skip these checks: login is a sequence of `POST`s and reads no account data.
+`get_rumble` stays available and still says whether the account can read Rumble (plan name and link status); the
+Rumble e-mail, id and billing date are never returned.
 
 ## Configuration
 
@@ -190,7 +193,7 @@ The login clients carry no token and skip these checks: login is a sequence of `
 | `THNDR_API_BASE_URL` / `THNDR_WEB_BASE_URL` | `https://prod.thndr.app` / `https://x.thndr.app/api` | API endpoints |
 | `THNDR_USER_AGENT` | Chrome-like | User agent of HTTP requests to Thndr |
 | `THNDR_DEVICE_NAME` | `thndr-mcp` | Device name in the login approval link (shown as a QR code; keep it short) |
-| `THNDR_ACCOUNT` | on | `off` turns on [privacy mode](#privacy-mode): no portfolio or notification tools, account paths refused |
+| `THNDR_ACCOUNT` | on | `off` (or any value other than `on`, `true`, `1`, `yes`) turns on [privacy mode](#privacy-mode): no portfolio or notification tools, account paths refused |
 
 ## Development
 
