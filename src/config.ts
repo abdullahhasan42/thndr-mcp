@@ -18,6 +18,11 @@ export interface AppConfig {
    * client and money keys are stripped from every response.
    */
   accountAccess: boolean;
+  /**
+   * Login on demand in the MCP server (`THNDR_LOGIN_ON_DEMAND`). On by default; `off` makes a call without a session
+   * fail with its auth error instead of opening the browser login page, for unattended callers.
+   */
+  loginOnDemand: boolean;
 }
 
 /** `x-thndrx-runtime-version` of the ThndrX build the adapters were verified against (`npm run sync:api`). */
@@ -36,6 +41,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 thndr-mcp',
     deviceName: env.THNDR_DEVICE_NAME || 'thndr-mcp',
     accountAccess: isOnOrUnset(env.THNDR_ACCOUNT),
+    loginOnDemand: !isOff(env.THNDR_LOGIN_ON_DEMAND),
   };
 }
 
@@ -46,4 +52,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 function isOnOrUnset(value: string | undefined): boolean {
   const trimmed = (value ?? '').trim();
   return trimmed === '' || /^(on|true|1|yes)$/i.test(trimmed);
+}
+
+/** `off`, `false`, `0` or `no` (any case) switch a default-on feature off. */
+function isOff(value: string | undefined): boolean {
+  return /^(off|false|0|no)$/i.test((value ?? '').trim());
 }
