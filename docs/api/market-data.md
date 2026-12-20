@@ -844,6 +844,27 @@ interface AssetDaySnapshotRow { asset_id: string; previous_close: number; /* ope
 
 There is a third batch source, but it is not an HTTP endpoint of its own. It reuses `/assets-service/assets/marketwatch?market=` and picks out the requested asset IDs.
 
+#### 4d. `GET /securities/v1/marketwatch?market=<market>` [C] [live-verified 2026-12-18]
+
+- ThndrX 3.11's market watch reads this KrakenD route; the path is in the bundle (`endpoints.generated.md`).
+- `market`: `egypt`, `us`, `adsm` (UAE), `tdwl` or `simulator`. Egypt answered 282 rows of 63 fields (about 400 KB).
+- Response `{assets: [...]}`: a superset of the assets-service marketwatch row (§1.3), adding price limits, 1W, 1M,
+  6M and 1Y price anchors, 52-week distances, order and trade totals and the symbol state. Errors come as an
+  `error_*` key inside an HTTP 200, like every KrakenD call.
+- `get_market_watch` keeps every scalar field under Thndr's own name; objects, arrays and rows without an `asset_id`
+  are dropped.
+
+#### 4e. `GET /securities/v1/details?asset_id=A&asset_id=B…` [C] [live-verified 2026-12-18]
+
+- Same request shape as §4a; the response is `{count, results}` with 84 fields per result.
+- Thndr returns at most 10 results per call, whatever the paging parameters, so `get_listing_flags` asks for 10 ids
+  at a time, one call after another.
+- Listing fields read: `id`, `symbol`, `isin`, `reuters`, `market_id`, `industry`, `is_tradable`,
+  `is_shariah_compliant`, `is_volatile`, `is_illiquid`, `is_close_only`, `is_marked_for_delisting`, `delisting_date`,
+  `are_foreigners_allowed`, `marginable`, `is_otc`, `is_right`, `is_ipo`, `is_realtime_price_enabled`,
+  `is_buy_market_order_enabled`, `is_excluded_from_top_gainers_and_losers`, `risk_level`, `ceo`, `hq`,
+  `established_at`.
+
 ### 5. Notifications (client `Kc`)
 
 Evidence: `lazy_8560.8cb456d68f3e1793.js:84-126,198-212` and `chunks_2801-df46d7c8cf4859f7.js:1017-1036,2444-2470,2548`.

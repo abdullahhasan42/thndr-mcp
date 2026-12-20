@@ -48,6 +48,8 @@ API: [docs/api/market-data.md](../api/market-data.md), market status in
 | **Market cap** | Derived: `listedShares × last`. |
 | **Relative volume** | `volume / averageVolume30d × 100` (percent of the 30-day average). |
 | **Marketwatch** | Thndr's whole-market snapshot: one quote row per instrument of a market. |
+| **Market watch row** (`MarketWatchRow`) | One instrument's full ThndrX market watch record (KrakenD `securities/v1/marketwatch`): every scalar field, keyed as Thndr names it. Unlike a `Quote`, it is not mapped to domain fields. |
+| **Listing details** (`ListingDetails`) / **restriction flags** | An EGX instrument's listing status from `securities/v1/details`: tradable, shariah-compliant, volatile, illiquid, close-only, marked for delisting (with its date), foreigners allowed, OTC, rights, IPO and more; booleans are null when Thndr does not say. `restrictionsOf` lists the restriction flags it raises, in a fixed order. |
 | **Market indicators** | Index levels and reference rates, returned as sparse quotes (last, previous close, change %). Thndr's feed ignores the market and mixes every market's indicators (EGX indices, US ETFs, ADX indices, USD/EGP); the market's default indices pick from it. |
 | **Candle** / **resolution** | One OHLCV bar. Resolutions: `1min`, `5min`, `10min`, `1h`, `1d`, `1w` (wire `1MIN`…`1W`). Egypt only: Thndr's candles are empty for US/UAE instruments. |
 | **Close point** / **closing-price history** | `{time, close}` — only a close. Outside Egypt the price history is a series of close points; open, high, low and volume are unknown and never derived. |
