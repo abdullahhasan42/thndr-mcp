@@ -147,13 +147,26 @@ describe('ThndrResearchRepository', () => {
     });
   });
 
-  it('reads the macros from x.thndr.app', async () => {
+  it('reads the macros from the KrakenD route ThndrX 3.11 uses', async () => {
     const { fetch, repo } = setup(() =>
       json({ metadata: { description: 'Egypt Macroeconomic Data' }, overview: {}, inflation_yearly: [] }),
     );
     const out = await repo.getEconomicIndicators();
-    expect(fetch.calls[0]?.url).toBe(`${WEB}/macros`);
+    expect(fetch.calls).toHaveLength(1);
+    expect(fetch.calls[0]?.url).toBe(`${API}/krakend-thndr-x/macros/v1/egypt`);
     expect(out.description).toBe('Egypt Macroeconomic Data');
+  });
+
+  it('falls back to the old x.thndr.app route when KrakenD fails or reports an error in a 200', async () => {
+    const macros = json({ metadata: { description: 'Legacy' }, overview: {} });
+    for (const first of [
+      () => json({ detail: 'Not Found' }, 404),
+      () => json({ error_macros: { http_status_code: 503, http_body: '' } }),
+    ]) {
+      const { fetch, repo } = setup(first, () => macros.clone());
+      expect((await repo.getEconomicIndicators()).description).toBe('Legacy');
+      expect(fetch.calls[1]?.url).toBe(`${WEB}/macros`);
+    }
   });
 
   it('reads Thndr’s yearly return from the asset details', async () => {

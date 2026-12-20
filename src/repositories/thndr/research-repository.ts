@@ -102,8 +102,19 @@ export class ThndrResearchRepository implements ResearchRepository {
     return toNewsPage(data);
   }
 
+  /**
+   * ThndrX 3.11 serves the macros from KrakenD (`/krakend-thndr-x/macros/v1/egypt`, same shape plus a `gdp` series)
+   * and removed the Next.js `/macros` route (404 since 2026-12). The old route stays as a fallback.
+   */
   async getEconomicIndicators(): Promise<EconomicIndicators> {
-    return toEconomicIndicators(await this.web.get<MacrosDto>('/macros'));
+    const path = '/krakend-thndr-x/macros/v1/egypt';
+    try {
+      const data = await this.api.get<MacrosDto>(path);
+      assertNoKrakendError(data, `GET ${path}`);
+      return toEconomicIndicators(data);
+    } catch {
+      return toEconomicIndicators(await this.web.get<MacrosDto>('/macros'));
+    }
   }
 
   async getYearlyReturn(id: AssetId): Promise<YearlyReturn | null> {
