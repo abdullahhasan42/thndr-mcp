@@ -193,3 +193,57 @@ describe('ThndrResearchRepository', () => {
     expect(fetch.calls[0]?.url).toBe(`${API}/assets-service/assets/${ID}?include_yearly_return=true`);
   });
 });
+
+describe('ThndrResearchRepository Rumble gateway', () => {
+  it('reads the membership through KrakenD and keeps only access and link status', async () => {
+    const { fetch, repo } = setup(() =>
+      json({
+        access: null,
+        link_status: 'NOT_LINKED',
+        next_bill_date: '2027-01-01',
+        rumble_email: 'someone@example.com',
+        rumble_uid: 'u1',
+      }),
+    );
+    expect(await repo.getRumbleMembership()).toEqual({ access: null, linkStatus: 'NOT_LINKED' });
+    expect(fetch.calls[0]?.url).toBe(`${API}/krakend-thndr-x/rumble/v1/membership`);
+  });
+
+  it('reads each section from its gateway path, in any list envelope', async () => {
+    const { fetch, repo } = setup(
+      () => json({ objects: [{ id: 'c1' }, 'junk'], pagination: { total: 1 } }),
+      () => json([{ id: 's1' }]),
+      () => json({ results: [{ id: 'p1' }] }),
+    );
+    expect(await repo.getRumbleItems('calls')).toEqual([{ id: 'c1' }]);
+    expect(await repo.getRumbleItems('coverage-sectors')).toEqual([{ id: 's1' }]);
+    expect(await repo.getRumbleItems('portfolios')).toEqual([{ id: 'p1' }]);
+    expect(fetch.calls.map((c) => new URL(c.url).pathname)).toEqual([
+      '/krakend-thndr-x/rumble/v1/calls',
+      '/krakend-thndr-x/rumble/v1/coverage/sectors',
+      '/krakend-thndr-x/rumble/v1/portfolios',
+    ]);
+  });
+
+  it('surfaces a missing entitlement sent inside an HTTP 200', async () => {
+    const body = JSON.stringify({
+      detail: { msg: 'Rumble refused the request: NOT_ENOUGH_ENTITLEMENTS', type: 'NOT_ENOUGH_ENTITLEMENTS' },
+    });
+    const { repo } = setup(() => json({ error_rumble: { http_status_code: 403, http_body: body } }));
+    await expect(repo.getRumbleItems('calls')).rejects.toMatchObject({
+      status: 403,
+      upstreamCode: 'NOT_ENOUGH_ENTITLEMENTS',
+    });
+  });
+
+  it('treats an empty or odd payload as no items and no membership', async () => {
+    const { repo } = setup(
+      () => json(null),
+      () => json({ objects: 'x' }),
+      () => json({ access: '  ', link_status: 7 }),
+    );
+    expect(await repo.getRumbleItems('calls')).toEqual([]);
+    expect(await repo.getRumbleItems('calls')).toEqual([]);
+    expect(await repo.getRumbleMembership()).toEqual({ access: null, linkStatus: null });
+  });
+});

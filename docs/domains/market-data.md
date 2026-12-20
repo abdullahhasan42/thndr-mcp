@@ -73,6 +73,8 @@ API: [docs/api/market-data.md](../api/market-data.md), market status in
 | **52-week range basis** | `high-low` (Egypt: daily highs and lows of candles) or `close` (elsewhere: the highest and lowest close — no intraday range is known). |
 | **Drawdown** | Fall of the close from its running peak; the **maximum drawdown** (1Y) is the largest one from the 1Y base close to the latest close. |
 | **Thndr one-year return** | Thndr's own one-year figure on the asset details (`annual_return`: value + gain/loss), shown for reference; its method is not published. |
+| **Analysed article** (`AnalysedArticle`) | A news article with Thndr's automated reading: sentiment, confidence, category, scope, an EGX-official flag and the reading's status. Information only. |
+| **Rumble** | Thndr's research partner. Its expert calls, covered sectors and model portfolios are read through Thndr's gateway; `RumbleMembership` keeps only the access level and link status. |
 | **News article** | An item of Thndr's news feed: a news story or an exchange disclosure (`source` `egx`, often a PDF `link` with empty content), tagged with tickers. |
 | **Macro indicator** | Egypt's macroeconomic data as ThndrX shows it: headline/core inflation (monthly and yearly), CBE overnight deposit/lending rates, treasury-bill average returns by tenor, quarterly unemployment, GDP. Overview readings carry Thndr's `growth` as `change` from the previous reading. |
 

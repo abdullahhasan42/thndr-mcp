@@ -463,6 +463,34 @@ Thndr account holder. Both run the same use-case class through `runAndPresent`
 - **Thndr endpoints:** (resolve) + `GET prod /api/post/news/?asset_id=&locale=&page=`; US market news:
   `GET gateway /news/v1/market?markets=us&page=&page_size=25` (same item shape; `locale` not sent).
 
+## Analysed news feed — `get_news_feed` (`GetNewsFeed`)
+
+- **Use case:** `GetNewsFeed` (`Query`) in `src/application/market-data/queries/get-news-feed.ts`
+- **Invoke:** MCP `get_news_feed {"symbol": "COMI", "sentiment": "negative"}`; CLI
+  `thndr get-news-feed COMI [--sentiment negative] [--limit 5] [--page 2] [--locale ar] [--content-chars 0]`;
+  market-wide: `thndr get-news-feed`
+- **Goal:** recent EGX news with Thndr's AI reading of each article, for one instrument or the whole market.
+- **Markets:** Egypt only (no `market` input; `symbol` is resolved in Egypt).
+- **Input:** `symbol` (optional; omit for Egypt's market-wide feed), `page` (default 1, 25 per page), `limit` (keep
+  the first N articles, 1–25, default 25), `sentiment` (`positive`, `neutral` or `negative`: keep only those, within
+  the page), `locale` (`en` default, `ar`: language of the title and summary), `contentChars` (truncate each summary
+  to N characters, 0–5000, default 300, 0 omits it).
+- **Main flow:**
+  1. Resolve the symbol when given.
+  2. Fetch the page (newest first): the instrument's articles, or Egypt's market-wide feed.
+  3. Count the page's sentiment (`positive`, `neutral`, `negative`, `unknown`) before any filter.
+  4. Apply the `sentiment` filter, keep the first `limit` articles and truncate summaries longer than
+     `contentChars` (adds `…`).
+- **Alternative/error flows:** a page past the last one (Thndr answers 404 for `page` > 1) → empty `items`. Common
+  errors.
+- **Output:** `ticker` (or null), `locale`, `page`, `total` (Thndr's count, or null), `hasMore` (another page exists,
+  or the filter and `limit` left articles out), `sentimentCounts`, `items` (`[{id, title, summary?, source, link,
+  publishedAt, tickers, sentiment, confidence, category, scope, egxOfficial, aiStatus}]`). Each analysis field is null
+  when Thndr has none; `aiStatus` is `ok` when the reading is complete. Sentiment is Thndr's automated reading, given
+  as information only.
+- **Thndr endpoints:** (resolve) + `GET krakend /news/v1/articles?asset_id=&page=&page_size=25`; market-wide:
+  `GET gateway /explore/v1/news/articles?market=egypt&page=&page_size=25`.
+
 ## Egypt economic indicators — `get_economic_indicators` (`GetEconomicIndicators`)
 
 - **Use case:** `GetEconomicIndicators` (`Query`) in `src/application/market-data/queries/get-economic-indicators.ts`
@@ -481,6 +509,30 @@ Thndr account holder. Both run the same use-case class through `runAndPresent`
   threeMonths, sixMonths, nineMonths, twelveMonths}`), `unemployment` (`{period, year, quarter, rate}`), `units`.
   Values are percent; `change` is Thndr's `growth` (the change from the previous reading).
 - **Thndr endpoints:** `GET krakend /macros/v1/egypt`; when that call fails, `GET web /macros` (same shape).
+
+---
+
+## Rumble research — `get_rumble` (`GetRumble`)
+
+- **Use case:** `GetRumble` (`Query`) in `src/application/market-data/queries/get-rumble.ts`
+- **Invoke:** MCP `get_rumble {"section": "calls"}`; CLI `thndr get-rumble [--section portfolios]`
+- **Goal:** read Rumble's research (Thndr's research partner) through Thndr's gateway with the normal session.
+- **Markets:** not market-specific (no `market` input).
+- **Input:** `section` (`calls` default: expert calls; `coverage-sectors`; `portfolios`: model portfolios).
+- **Main flow:**
+  1. Read the account's Rumble membership: only the access level and the link status are kept (the Rumble e-mail,
+     user id and billing date never leave the repository).
+  2. No access level → answer `access: "none"` with a note naming the link status; the content is not requested.
+  3. Otherwise fetch the section's items, whichever envelope Thndr uses (a bare array, `objects` or `results`);
+     rows that are not objects are dropped.
+- **Alternative/error flows:** Thndr refuses the section with `NOT_ENOUGH_ENTITLEMENTS` (a KrakenD `error_rumble`
+  inside an HTTP 200) → `access: "none"` with a note; an unknown `section` → `INVALID_INPUT`; other errors are the
+  common ones.
+- **Output:** `section`, `access` (`granted` or `none`), `plan` (Thndr's access level, or null), `linkStatus`
+  (`LINKED`, `NOT_LINKED`… or null), `count`, `items` (each as Thndr sends it), `note` (why there are no items, or
+  null).
+- **Thndr endpoints:** `GET krakend /rumble/v1/membership`, then one of `GET krakend /rumble/v1/calls`,
+  `/rumble/v1/coverage/sectors` or `/rumble/v1/portfolios`.
 
 ---
 

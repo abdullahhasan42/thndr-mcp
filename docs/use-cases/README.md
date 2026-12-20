@@ -77,7 +77,9 @@ All authenticated calls of the other contexts may additionally trigger `POST web
 | `get_price_performance` | `thndr get-price-performance <symbol>` | `GetPricePerformance` (`market-data/queries/get-price-performance.ts`) | (resolve) + `GET krakend /feed/advanced-charts/v2/{id}/trades` (1D, ~5 years; Egypt) / `GET prod /assets-service/charts` (`1M`, `1y`, `all`; elsewhere) + `GET prod /assets-service/assets/{id}?include_yearly_return=true` | — (PortfolioAnalyst-style statistics) |
 | `get_financials` | `thndr get-financials <symbol>` | `GetFinancials` (`market-data/queries/get-financials.ts`) | (resolve) + `GET web /financials`; sector comparison: + `GET prod /assets-service/assets/marketwatch` + `GET web /financials?symbols=` | — (fundamentals) |
 | `get_news` | `thndr get-news [symbol]` | `GetNews` (`market-data/queries/get-news.ts`) | (resolve) + `GET prod /api/post/news/`; US market news: `GET gateway /news/v1/market` | — |
+| `get_news_feed` | `thndr get-news-feed [symbol]` | `GetNewsFeed` (`market-data/queries/get-news-feed.ts`) | (resolve) + `GET krakend /news/v1/articles`; market-wide: `GET gateway /explore/v1/news/articles?market=egypt` | — |
 | `get_economic_indicators` | `thndr get-economic-indicators` | `GetEconomicIndicators` (`market-data/queries/get-economic-indicators.ts`) | `GET krakend /macros/v1/egypt` (fallback `GET web /macros`) | — |
+| `get_rumble` | `thndr get-rumble` | `GetRumble` (`market-data/queries/get-rumble.ts`) | `GET krakend /rumble/v1/membership` + `GET krakend /rumble/v1/{calls,coverage/sectors,portfolios}` | — |
 | `get_markets` | `thndr get-markets` | `GetMarkets` (`market-data/queries/get-markets.ts`) | `GET prod /compliance-service/eligibilities/v2/visible-markets` (+ the per-market capability table) | — (account markets) |
 | `get_market_movers` | `thndr get-market-movers` | `GetMarketMovers` (`market-data/queries/get-market-movers.ts`) | `GET prod /assets-service/assets/rank` (Egypt, US) | — (scanner-like) |
 | `get_trending` | `thndr get-trending` | `GetTrending` (`market-data/queries/get-trending.ts`) | `GET gateway /explore/v1/assets/trending` + (resolve) per id | — |
@@ -98,7 +100,7 @@ Egypt), `get_price_performance` (from closes outside Egypt), `get_news`, `get_ma
 US, UAE** — `get_market_status`, `get_trending`; **Egypt and US** — `get_market_movers`, `get_tags`,
 `get_tag_instruments`; **Egypt only** — `get_market_depth`, `get_recent_trades`, `screen_market`, `get_index_constituents`,
 `get_financials`, `get_economic_indicators` (others answer `FEATURE_DISABLED` without calling Thndr), and
-`get_listing_flags`, which takes no `market` input.
+`get_listing_flags` and `get_news_feed`, which take no `market` input. `get_rumble` is not tied to a market.
 
 ## Portfolio — [details](portfolio.md)
 

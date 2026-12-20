@@ -1132,6 +1132,15 @@ interface NewsItem {
 }
 ```
 
+#### 8d. Analysed news (ThndrX 3.11) [C] [live-verified 2026-12-18]
+
+- One instrument: KrakenD `GET /krakend-thndr-x/news/v1/articles?asset_id=&page=&page_size=` (client `Kc`).
+- Egypt market-wide: the mobile gateway's `GET /explore/v1/news/articles?market=egypt&page=&page_size=` (see
+  [mobile-app.md](mobile-app.md) §2.6).
+- Both answer `{count, next, results}`; each item carries `sentiment`, `confidence`, `category`, `scope`,
+  `is_egx_official`, `ai_status`, `tickers`, and the title and summary per language (`title_i18n`, `summary_i18n`).
+  `get_news_feed` maps these. A page past the last one answers 404.
+
 ### 9. Unleash feature flags [C]
 
 Evidence: `chunks_main-app-accef77520b86eec.js:57-73` (`unleash-proxy-client` `UnleashClient`).
@@ -1289,6 +1298,19 @@ interface RichDoc { document: unknown }        // [I]
 ```
 
 ---
+
+#### 0.4 ThndrX 3.11: Rumble through Thndr's KrakenD [C] [live-verified 2026-12-18]
+
+ThndrX 3.11 adds the feature flag `thndrx_web_rumble_gateway`. With it on, the content calls above go to KrakenD
+`/krakend-thndr-x/rumble/v1/...` with the normal Thndr session token instead of `therumble.app/api/thndrx/...` with a
+minted Rumble token. The paths are `calls`, `calls/fundamental/{id}` (+ `/updates`), `calls/technical/{id}`,
+`coverage/sectors`, `coverage/{id}`, `portfolios` (+ `/{id}`, `/{id}/updates`), `watchlists/{id}`, `membership` and
+`link`.
+
+- `GET .../membership` answers `{access, link_status, rumble_email, rumble_uid, next_bill_date}`; `access` is null
+  without a subscription. `get_rumble` keeps only `access` and `link_status`.
+- Lists come as `{objects, pagination}`; a bare array or `results` is accepted too.
+- A missing entitlement comes as `error_rumble` (`http_status_code` 403, `NOT_ENOUGH_ENTITLEMENTS`) inside an HTTP 200.
 
 ### 1. Experts
 
