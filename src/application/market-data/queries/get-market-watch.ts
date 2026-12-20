@@ -43,7 +43,8 @@ export class GetMarketWatch extends Query<typeof input, MarketWatchView> {
     'Every field ThndrX market watch has for each instrument of a market, keyed as Thndr names them: last, change, ' +
     'open/high/low, bid/ask with volumes, total bids/asks and buy/sell, trades, volume, value, 5/30/90-day averages, ' +
     'daily price limits, 1W/1M/6M/1Y price anchors, 52-week range and distances, listed shares, market cap, P/E, EPS, ' +
-    'dividend yield, day-trade limit, symbol state and rights flag. Filter by symbols and fields to keep it small.';
+    'dividend yield, day-trade limit, symbol state and rights flag. Filter by symbols and fields to keep it small. ' +
+    'Checked against Egypt; for other markets the fields are whatever Thndr returns.';
   readonly context = 'market-data';
   readonly input = input;
 
