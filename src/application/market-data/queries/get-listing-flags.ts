@@ -121,13 +121,14 @@ export class GetListingFlags extends Query<typeof input, ListingFlagsView> {
       params.symbols,
     );
     const details = await this.deps.repository.getListingDetails(selected.map((r) => r.instrumentId));
+    // Thndr leaves `is_right` empty in most details, but the market watch always has it.
     const byId = new Map(details.map((d) => [d.instrumentId.value, d]));
 
     const found: ListingFlagsRow[] = [];
     const notReturned: ListingFlagsView['notReturned'] = [];
     for (const watch of selected) {
       const item = byId.get(watch.instrumentId.value);
-      if (item) found.push(toRow(item, watch.ticker.value));
+      if (item) found.push(toRow({ ...item, right: item.right ?? watch.right }, watch.ticker.value));
       else notReturned.push({ instrumentId: watch.instrumentId.value, ticker: watch.ticker.value });
     }
     const summary = summarise(found);

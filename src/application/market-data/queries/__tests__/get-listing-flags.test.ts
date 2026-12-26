@@ -48,7 +48,7 @@ function build() {
   repository.marketWatch = {
     egypt: [
       aMarketWatchRow({ id: UTOP_ID, ticker: 'UTOP', reuters: null }),
-      aMarketWatchRow({ id: COMI_ID, ticker: 'COMI' }),
+      aMarketWatchRow({ id: COMI_ID, ticker: 'COMI', reuters: 'COMI.CA' }),
     ],
   };
   repository.listing = [
@@ -143,6 +143,23 @@ describe('GetListingFlags', () => {
     expect(repository.calls.getListingDetails).toEqual([[COMI_ID, UTOP_ID]]);
     expect(all.notReturned).toEqual([]);
     expect((await useCase.run({ symbols: ['EGX30'] })).missing).toEqual(['EGX30']);
+  });
+
+  it('reads the rights flag from the market watch when the details leave it empty', async () => {
+    const { useCase, repository } = build();
+    repository.marketWatch = {
+      egypt: [
+        aMarketWatchRow({ id: COMI_ID, ticker: 'COMI', right: false }),
+        aMarketWatchRow({ id: UTOP_ID, ticker: 'UTOP_R1', right: true }),
+      ],
+    };
+    repository.listing = [
+      details(COMI_ID, 'COMI', { right: null }),
+      details(UTOP_ID, 'UTOP_R1', { right: null }),
+    ];
+    const out = await useCase.run({ restrictedOnly: true });
+    expect(out.rows).toMatchObject([{ ticker: 'UTOP_R1', restrictions: ['right'], unknownFlags: [] }]);
+    expect(out.unknownFlags).toEqual([]);
   });
 
   it('names the unknown flags of a row by default', async () => {

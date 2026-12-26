@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { aMarketWatchRow, COMI_ID } from '../../../../__tests__/support/fake-market-data';
 import { matchesMarketWatchRow, selectMarketWatchRows } from '../market-watch-match';
 
-const COMI = aMarketWatchRow({ ticker: 'COMI' });
+const COMI = aMarketWatchRow({ ticker: 'COMI', reuters: 'COMI.CA' });
 const HRHO = aMarketWatchRow({ ticker: 'HRHO', reuters: null });
 
 describe('matchesMarketWatchRow', () => {

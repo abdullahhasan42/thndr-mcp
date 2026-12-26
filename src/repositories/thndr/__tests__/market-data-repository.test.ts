@@ -169,14 +169,14 @@ describe('ThndrMarketDataRepository', () => {
           assets: [
             {
               asset_id: ID,
-              symbol_code: 'COMI',
-              reuters: 'COMI.CA',
+              symbol_code: 'EGS60121C018',
+              reuters: 'COMI',
               last_trade_price: 80.5,
               price_anchor_1w: 78,
               enable_price_limit: true,
               pe_ratio: null,
             },
-            { symbol_code: 'NOID' },
+            { reuters: 'NOID' },
             { asset_id: '' },
             null,
           ],
@@ -189,7 +189,7 @@ describe('ThndrMarketDataRepository', () => {
       });
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({
-        reuters: 'COMI.CA',
+        reuters: 'COMI',
         lastTradePrice: 80.5,
         priceAnchor1w: 78,
         priceLimitEnabled: true,

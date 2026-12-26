@@ -328,14 +328,14 @@ export function toTapeTrade(dto: TradeDto | null | undefined): TapeTrade | null 
 /**
  * Maps one KrakenD market watch row with the rules of {@link toQuote}, plus the fields only this feed sends.
  * A last trade price of 0 means no trade yet today, so the trade price and the change (which Thndr then
- * sends as minus the previous close) are unknown.
+ * sends as minus the previous close) are unknown. Any other price of 0 means there is none, such as the bid
+ * when nobody is bidding.
  */
 export function toMarketWatchRow(
   dto: SecuritiesMarketwatchAssetDto | null | undefined,
 ): MarketWatchRow | null {
-  if (!dto || typeof dto !== 'object') return null;
-  const quote = toQuote({ ...dto, reuters: stringOrNull(dto.symbol_code) ?? dto.reuters });
-  if (!quote) return null;
+  const quote = toQuote(dto);
+  if (!dto || !quote) return null;
   const isIndex = quote.board === 'INDX';
   const stockOnly = <T>(value: T | null): T | null => (isIndex ? null : value);
   const untraded = toNumber(dto.last_trade_price) === 0;
@@ -344,15 +344,19 @@ export function toMarketWatchRow(
     change: untraded ? null : quote.change,
     changePercent: untraded ? null : quote.changePercent,
     lastTradePrice: positiveOrNull(quote.lastTradePrice),
+    open: positiveOrNull(quote.open),
+    high: positiveOrNull(quote.high),
+    low: positiveOrNull(quote.low),
+    bid: positiveOrNull(quote.bid),
+    ask: positiveOrNull(quote.ask),
+    week52High: positiveOrNull(quote.week52High),
+    week52Low: positiveOrNull(quote.week52Low),
     reuters: stringOrNull(dto.reuters),
     referencePrice: positiveOrNull(toNumber(dto.ref_price)),
     totalBidQuantity: stockOnly(toNumber(dto.total_bids)),
     totalAskQuantity: stockOnly(toNumber(dto.total_asks)),
-    totalBuy: stockOnly(toNumber(dto.total_buy)),
-    totalSell: stockOnly(toNumber(dto.total_sell)),
     averageChange: toNumber(dto.avg_change),
     averageChangePercent: toNumber(dto.avg_change_prc),
-    averageVolume180d: toNumber(dto.avg_180_day),
     priceAnchor1w: positiveOrNull(toNumber(dto.price_anchor_1w)),
     priceAnchor1m: positiveOrNull(toNumber(dto.price_anchor_1m)),
     priceAnchor6m: positiveOrNull(toNumber(dto.price_anchor_6m)),

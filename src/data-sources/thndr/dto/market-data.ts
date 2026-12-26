@@ -111,15 +111,11 @@ export interface MarketwatchResponseDto {
 
 /** One row of KrakenD `securities/v1/marketwatch`: the assets-service row plus the fields only this feed sends. */
 export interface SecuritiesMarketwatchAssetDto extends MarketwatchAssetDto {
-  symbol_code?: string | null;
   ref_price?: WireNumber;
   total_bids?: WireNumber;
   total_asks?: WireNumber;
-  total_buy?: WireNumber;
-  total_sell?: WireNumber;
   avg_change?: WireNumber;
   avg_change_prc?: WireNumber;
-  avg_180_day?: WireNumber;
   price_anchor_1w?: WireNumber;
   price_anchor_1m?: WireNumber;
   price_anchor_6m?: WireNumber;

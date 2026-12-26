@@ -571,22 +571,27 @@ describe('toMarketWatchRow', () => {
     expect(row).toMatchObject({ last: 50, lastTradePrice: null, change: null, changePercent: null });
   });
 
-  it('takes the ticker from symbol_code, else from reuters', () => {
-    const named = toMarketWatchRow({ asset_id: ID, symbol_code: 'COMI', reuters: 'COMI.CA' });
-    expect(named?.ticker.value).toBe('COMI');
-    expect(named?.reuters).toBe('COMI.CA');
-    expect(toMarketWatchRow({ asset_id: ID, reuters: 'COMI.CA' })?.ticker.value).toBe('COMI.CA');
+  it('takes the ticker from reuters, since symbol_code holds the ISIN', () => {
+    const wire = { asset_id: ID, symbol_code: 'EGS60121C018', reuters: 'COMI' };
+    expect(toMarketWatchRow(wire)?.ticker.value).toBe('COMI');
+    const index = toMarketWatchRow({ asset_id: ID, market_id: 'INDX', reuters: 'EGX70 EWI' });
+    expect(index?.ticker.value).toBe('EGX70-EWI');
+    expect(index?.reuters).toBe('EGX70 EWI');
+  });
+
+  it('reads a price of 0 as no price', () => {
+    const zeros = { open_price: 0, high_price: 0, low_price: 0, bid_price: 0, ask_price: 0 };
+    const row = toMarketWatchRow({ asset_id: ID, reuters: 'COMI', close_price: 9.21, ...zeros });
+    expect(row).toMatchObject({ last: 9.21, open: null, high: null, low: null, bid: null, ask: null });
   });
 
   it('nulls the stock-only extras of an index row and any anchor of 0', () => {
     const row = toMarketWatchRow({
       asset_id: ID,
       market_id: 'INDX',
-      symbol_code: 'EGX30',
+      reuters: 'EGX30',
       total_bids: 1,
       total_asks: 1,
-      total_buy: 1,
-      total_sell: 1,
       day_trade_limit: 1,
       is_same_day: true,
       enable_price_limit: true,
@@ -597,8 +602,6 @@ describe('toMarketWatchRow', () => {
     expect(row).toMatchObject({
       totalBidQuantity: null,
       totalAskQuantity: null,
-      totalBuy: null,
-      totalSell: null,
       dayTradeLimit: null,
       sameDayTradable: null,
       priceLimitEnabled: null,

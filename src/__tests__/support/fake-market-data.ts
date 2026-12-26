@@ -104,15 +104,12 @@ export function aMarketWatchRow(overrides: MarketWatchOverrides = {}): MarketWat
   const { id, ticker = 'COMI', ...rest } = overrides;
   return {
     ...aQuote({ id, ticker, ...rest }),
-    reuters: `${ticker}.CA`,
+    reuters: ticker,
     referencePrice: 98,
     totalBidQuantity: 5000,
     totalAskQuantity: 4000,
-    totalBuy: 600_000,
-    totalSell: 400_000,
     averageChange: 0.5,
     averageChangePercent: 0.51,
-    averageVolume180d: 750_000,
     priceAnchor1w: 97,
     priceAnchor1m: 95,
     priceAnchor6m: 85,

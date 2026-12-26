@@ -236,7 +236,7 @@ Thndr account holder. Both run the same use-case class through `runAndPresent`
      and put them in the selected order.
   4. Derive each row's restriction flags, in this order: `volatile`, `illiquid`, `closeOnly`, `markedForDelisting`,
      `otc`, `right`, `notTradable` (tradable is false), `noForeigners` (foreigners allowed is false). A flag Thndr
-     leaves unset is not raised; the row names it in `unknownFlags`.
+     leaves unset is not raised; the row names it in `unknownFlags`. An unset `right` is read from the market watch.
   5. Count the flags over every selected stock with details, and list the selected stocks without details in
      `notReturned`.
   6. With `restrictedOnly`, list in `unknownFlags` the stocks with no raised flag and at least one unknown flag, and

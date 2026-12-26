@@ -5,7 +5,7 @@ import { InvalidInputError } from '../../../use-case';
 import type { MarketDataDependencies } from '../../dependencies';
 import { GetMarketWatch } from '../get-market-watch';
 
-const COMI = aMarketWatchRow({ ticker: 'COMI', peRatio: 7.1 });
+const COMI = aMarketWatchRow({ ticker: 'COMI', reuters: 'COMI.CA', peRatio: 7.1 });
 const HRHO = aMarketWatchRow({ ticker: 'HRHO', peRatio: null });
 const DEFAULT_KEYS = ['instrumentId', 'ticker', 'last', 'changePercent', 'volume', 'value', 'bid', 'ask'];
 
