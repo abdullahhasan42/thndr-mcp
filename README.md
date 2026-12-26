@@ -179,8 +179,9 @@ before. Any value it does not recognise also turns privacy mode on, so a typo ke
   `average_cost` and their variants) are stripped from every response at any depth.
 
 The login clients carry no token and skip these checks: login is a sequence of `POST`s and reads no account data.
-`get_rumble` stays available and still says whether the account can read Rumble (plan name and link status); the
-Rumble e-mail, id and billing date are never returned.
+The setting covers only the process it is set on. An agent that can also run commands or read files as you can still
+reach the saved session, so keep the session out of its reach if you need real isolation
+([ADR 0024](docs/adr/0024-privacy-mode-and-write-lock.md)).
 
 ## Configuration
 

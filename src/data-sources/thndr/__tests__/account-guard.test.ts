@@ -46,10 +46,6 @@ const PUBLIC_PATHS = [
   '/api/thndrx/portfolios/12/updates',
   '/news/v1/articles?page=1',
   '/explore/v1/news/articles',
-  '/rumble/v1/membership',
-  '/rumble/v1/calls?page=1',
-  '/rumble/v1/coverage/sectors',
-  '/rumble/v1/portfolios',
 ];
 
 describe('isAccountPath', () => {
