@@ -228,7 +228,8 @@ Thndr account holder. Both run the same use-case class through `runAndPresent`
   field names; default `restrictions`, `unknownFlags`, `shariahCompliant`), `limit` (1 to 100, default 20), `offset`
   (default 0).
 - **Main flow:**
-  1. Fetch Egypt's market watch, which lists every EGX instrument with its asset id (no per-symbol search).
+  1. Fetch Egypt's market watch, which lists every EGX instrument with its asset id (no per-symbol search), and drop
+     its index rows (board `INDX`). An index named in `symbols` is listed in `missing`.
   2. Without `symbols`, take every row, sorted by ticker. With `symbols`, take the matching rows in the asked order
      and list the symbols with no row.
   3. Fetch the listing details of every selected asset id (duplicates removed), 10 per call, one call after another,

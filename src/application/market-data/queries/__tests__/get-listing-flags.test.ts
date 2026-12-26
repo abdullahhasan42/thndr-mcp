@@ -136,6 +136,15 @@ describe('GetListingFlags', () => {
     expect(out.rows).toEqual([]);
   });
 
+  it('leaves out indices, which are not stocks', async () => {
+    const { useCase, repository } = build();
+    repository.marketWatch.egypt?.push(aMarketWatchRow({ ticker: 'EGX30', board: 'INDX' }));
+    const all = await useCase.run({});
+    expect(repository.calls.getListingDetails).toEqual([[COMI_ID, UTOP_ID]]);
+    expect(all.notReturned).toEqual([]);
+    expect((await useCase.run({ symbols: ['EGX30'] })).missing).toEqual(['EGX30']);
+  });
+
   it('names the unknown flags of a row by default', async () => {
     const { useCase, repository } = build();
     repository.listing = [details(COMI_ID, 'COMI', { volatile: null, foreignersAllowed: null })];

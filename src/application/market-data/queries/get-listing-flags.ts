@@ -68,7 +68,7 @@ const input = {
   restrictedOnly: z
     .boolean()
     .default(false)
-    .describe('Only instruments that raise a restriction flag (volatile, illiquid, close-only, delisting…)'),
+    .describe('Only instruments that raise a restriction flag (volatile, illiquid, close-only and others)'),
   fields: z
     .array(z.enum(LISTING_FIELDS))
     .optional()
@@ -87,7 +87,7 @@ export interface ListingFlagsView {
   /** Instruments per raised restriction flag, plus shariah-compliant ones, over every selected stock. */
   summary: Record<RestrictionFlag | 'shariahCompliant', number>;
   rows: Array<Pick<ListingFlagsRow, 'instrumentId' | 'ticker'> & Partial<ListingFlagsRow>>;
-  /** Requested symbols the market watch does not list. */
+  /** Requested symbols the market watch does not list as a stock, indices included. */
   missing: string[];
   /** Selected stocks Thndr sent no listing details for. */
   notReturned: Array<{ instrumentId: string; ticker: string }>;
@@ -113,9 +113,11 @@ export class GetListingFlags extends Query<typeof input, ListingFlagsView> {
   }
 
   async execute(params: InputOf<typeof input>): Promise<ListingFlagsView> {
-    // The market watch lists every EGX instrument with its asset id, so no per-symbol search is needed.
+    // The market watch lists every EGX instrument with its asset id, so no per-symbol search is needed. Its index
+    // rows (board `INDX`) are not stocks and have no restrictions.
+    const board = await this.deps.repository.getMarketWatchRows('egypt');
     const { rows: selected, missing } = selectMarketWatchRows(
-      await this.deps.repository.getMarketWatchRows('egypt'),
+      board.filter((row) => row.board !== 'INDX'),
       params.symbols,
     );
     const details = await this.deps.repository.getListingDetails(selected.map((r) => r.instrumentId));
