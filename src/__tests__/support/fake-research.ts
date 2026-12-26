@@ -6,12 +6,18 @@ import {
   type FinancialStatements,
 } from '../../domain/market-data/financials';
 import type {
+  AnalysedArticle,
+  AnalysedNewsPage,
   EconomicIndicators,
   NewsArticle,
   NewsPage,
   YearlyReturn,
 } from '../../domain/market-data/research';
-import type { NewsQuery, ResearchRepository } from '../../domain/market-data/research-repository';
+import type {
+  NewsFeedQuery,
+  NewsQuery,
+  ResearchRepository,
+} from '../../domain/market-data/research-repository';
 import type { AssetId } from '../../domain/shared-kernel/asset-id';
 import type { Ticker } from '../../domain/shared-kernel/ticker';
 
@@ -38,6 +44,21 @@ export function aNewsArticle(overrides: Partial<NewsArticle> = {}): NewsArticle 
     publishedAt: new Date('2026-07-21T08:16:53Z'),
     market: 'egypt',
     tickers: ['COMI'],
+    ...overrides,
+  };
+}
+
+export function anAnalysedArticle(overrides: Partial<AnalysedArticle> = {}): AnalysedArticle {
+  return {
+    ...aNewsArticle({ id: 'https://news/1', source: 'Al Borsa News' }),
+    analysis: {
+      sentiment: 'positive',
+      confidence: 'high',
+      category: 'Corporate',
+      scope: 'company',
+      egxOfficial: false,
+      aiStatus: 'ok',
+    },
     ...overrides,
   };
 }
@@ -80,6 +101,7 @@ export class FakeResearchRepository implements ResearchRepository {
   /** Ticker → statements (served for every mode). */
   financials: Record<string, FinancialStatements> = {};
   news: NewsPage = { total: 0, hasMore: false, articles: [] };
+  newsFeed: AnalysedNewsPage = { total: 0, hasMore: false, articles: [] };
   indicators: EconomicIndicators = someEconomicIndicators();
   /** Asset id → yearly return. */
   yearlyReturns: Record<string, YearlyReturn> = {};
@@ -89,6 +111,7 @@ export class FakeResearchRepository implements ResearchRepository {
     getFinancials: [] as Array<{ ticker: string; mode: FinancialMode; dataPointCount?: number }>,
     getFinancialsBatch: [] as Array<{ tickers: string[]; mode: FinancialMode }>,
     getNews: [] as NewsQuery[],
+    getNewsFeed: [] as NewsFeedQuery[],
     getEconomicIndicators: 0,
     getYearlyReturn: [] as AssetId[],
   };
@@ -123,6 +146,12 @@ export class FakeResearchRepository implements ResearchRepository {
     this.calls.getNews.push(query);
     this.fail('getNews');
     return this.news;
+  }
+
+  async getNewsFeed(query: NewsFeedQuery): Promise<AnalysedNewsPage> {
+    this.calls.getNewsFeed.push(query);
+    this.fail('getNewsFeed');
+    return this.newsFeed;
   }
 
   async getEconomicIndicators(): Promise<EconomicIndicators> {

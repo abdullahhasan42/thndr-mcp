@@ -4,18 +4,29 @@ import type {
   FinancialsBatchDto,
   FinancialsDto,
   MacrosDto,
+  NewsArticlesResponseDto,
   NewsResponseDto,
 } from '../../data-sources/thndr/dto/research';
 import type { ThndrHttpClient } from '../../data-sources/thndr/http-client';
 import { assertNoKrakendError } from '../../data-sources/thndr/krakend';
 import type { FinancialMode, FinancialStatements } from '../../domain/market-data/financials';
-import type { EconomicIndicators, NewsPage, YearlyReturn } from '../../domain/market-data/research';
-import type { NewsQuery, ResearchRepository } from '../../domain/market-data/research-repository';
+import type {
+  AnalysedNewsPage,
+  EconomicIndicators,
+  NewsPage,
+  YearlyReturn,
+} from '../../domain/market-data/research';
+import type {
+  NewsFeedQuery,
+  NewsQuery,
+  ResearchRepository,
+} from '../../domain/market-data/research-repository';
 import type { AssetId } from '../../domain/shared-kernel/asset-id';
 import type { Market } from '../../domain/shared-kernel/market';
 import type { Ticker } from '../../domain/shared-kernel/ticker';
 import { accountMarket } from './markets';
 import {
+  toAnalysedNewsPage,
   toEconomicIndicators,
   toFinancialStatements,
   toFinancialsBatch,
@@ -88,6 +99,34 @@ export class ThndrResearchRepository implements ResearchRepository {
     } catch (error) {
       // Django REST pagination answers 404 ("Invalid page") past the last page.
       if (query.page > 1 && isNotFound(error)) return toNewsPage({ results: [] });
+      throw error;
+    }
+  }
+
+  /**
+   * ThndrX 3.11's analysed news: an instrument's from KrakenD `news/v1/articles`, Egypt's market-wide from the app
+   * gateway's `explore/v1/news/articles` (both carry sentiment, confidence, category and the EGX-official flag).
+   */
+  async getNewsFeed(query: NewsFeedQuery): Promise<AnalysedNewsPage> {
+    const page = { page: query.page, page_size: query.pageSize };
+    try {
+      if (query.assetId) {
+        const path = '/krakend-thndr-x/news/v1/articles';
+        const data = await this.api.get<NewsArticlesResponseDto>(path, {
+          query: { asset_id: query.assetId.value, ...page },
+        });
+        assertNoKrakendError(data, `GET ${path}`);
+        return toAnalysedNewsPage(data, query.locale);
+      }
+      const path = '/explore/v1/news/articles';
+      const data = await this.gateway.get<NewsArticlesResponseDto>(path, {
+        query: { market: 'egypt', ...page },
+      });
+      assertNoKrakendError(data, `GET ${path}`);
+      return toAnalysedNewsPage(data, query.locale);
+    } catch (error) {
+      // Django REST pagination answers 404 ("Invalid page") past the last page.
+      if (query.page > 1 && isNotFound(error)) return toAnalysedNewsPage({ results: [] }, query.locale);
       throw error;
     }
   }

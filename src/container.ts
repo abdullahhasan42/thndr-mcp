@@ -34,6 +34,7 @@ import { GetMarketStatus } from './application/market-data/queries/get-market-st
 import { GetMarketWatch } from './application/market-data/queries/get-market-watch';
 import { GetMarkets } from './application/market-data/queries/get-markets';
 import { GetNews } from './application/market-data/queries/get-news';
+import { GetNewsFeed } from './application/market-data/queries/get-news-feed';
 import { GetPeers } from './application/market-data/queries/get-peers';
 import { GetPriceHistory } from './application/market-data/queries/get-price-history';
 import { GetPricePerformance } from './application/market-data/queries/get-price-performance';
@@ -187,6 +188,7 @@ export function compose(config: AppConfig, overrides: CompositionOverrides = {})
     new GetPricePerformance(market),
     new GetFinancials(market),
     new GetNews(market),
+    new GetNewsFeed(market),
     new GetEconomicIndicators(market),
     new GetMarkets(market),
     new GetMarketMovers(market),

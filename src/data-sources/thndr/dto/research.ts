@@ -103,6 +103,32 @@ export interface MacrosDto {
   treasury_bills?: TreasuryBillsPointDto[] | null;
 }
 
+/** One article of ThndrX 3.11's news feeds (`news/v1/articles`, `explore/v1/news/articles`). */
+export interface NewsArticleDto {
+  key?: string | null;
+  title?: string | null;
+  title_i18n?: Record<string, string | null> | null;
+  summary_i18n?: Record<string, string | null> | null;
+  link?: string | null;
+  source?: string | null;
+  published_at?: string | null;
+  added_at?: string | null;
+  market?: string | null;
+  tickers?: string[] | null;
+  sentiment?: string | null;
+  confidence?: string | null;
+  category?: string | null;
+  scope?: string | null;
+  is_egx_official?: boolean | null;
+  ai_status?: string | null;
+}
+
+export interface NewsArticlesResponseDto {
+  count?: number | null;
+  next?: string | null;
+  results?: NewsArticleDto[] | null;
+}
+
 /** The part of the asset details read for the yearly return (`include_yearly_return=true`). */
 export interface AssetYearlyReturnDto {
   annual_return?: { value?: WireNumber; return?: string | null } | null;
