@@ -158,7 +158,7 @@ for Egypt, and US/UAE price history is closing prices only — so a tool asked f
 ([ADR 0021](docs/adr/0021-all-thndr-markets.md)).
 
 <details>
-<summary>All 56 tools: what each one returns and the setting that hides it</summary>
+<summary>All 55 tools: what each one returns and the setting that hides it</summary>
 
 | Area | Tool | What it returns | Hidden by |
 | --- | --- | --- | --- |
@@ -176,8 +176,8 @@ for Egypt, and US/UAE price history is closing prices only — so a tool asked f
 | Market data | `get_market_depth` | Egypt order book by price level with order counts, plus the bid/ask spread |  |
 | Market data | `get_recent_trades` | Egypt time and sales, paged by cursor; each side is `BUY` or `SELL` |  |
 | Market data | `get_market_status` | Whether the market is open, Thndr's session `state`, the next open and close (holidays included), today's regular hours and the main indices |  |
-| Market data | `get_market_watch` | Every ThndrX market watch field per instrument, keyed as Thndr names them; filter by symbols and fields |  |
-| Market data | `get_listing_flags` | EGX listing status and trading restrictions per instrument (shariah, volatile, illiquid, close-only, delisting, foreign ownership, OTC, rights), with counts |  |
+| Market data | `get_market_watch` | Market watch rows, 20 per page by default: last, change %, volume, value, bid and ask, or the fields you name |  |
+| Market data | `get_listing_flags` | EGX trading restrictions and shariah status per stock, 20 per page by default, with counts over the whole selection and a list of stocks whose flags are unknown |  |
 | Market data | `screen_market` | Egypt instruments filtered and ranked from the live snapshot: sector, index, ratios, relative volume, presets or saved screeners |  |
 | Market data | `get_screeners` | The account's saved screeners and ThndrX's built-in presets, with their filters in plain words |  |
 | Market data | `get_index_constituents` | Egypt indices with level, change and member count, or one index's members |  |
@@ -187,7 +187,6 @@ for Egypt, and US/UAE price history is closing prices only — so a tool asked f
 | Market data | `get_news` | News and exchange disclosures, for one instrument or market-wide, 25 per page |  |
 | Market data | `get_news_feed` | ThndrX's analysed EGX news: sentiment, confidence, category, scope, EGX-official flag, tickers and summary, with sentiment counts per page |  |
 | Market data | `get_economic_indicators` | Egypt macro data: inflation, CBE rates, T-bill yields, unemployment and GDP |  |
-| Market data | `get_rumble` | Rumble expert calls, covered sectors or model portfolios; without a linked Rumble subscription it answers access `none` and the link status |  |
 | Market data | `get_markets` | The account's markets and which tools work in each |  |
 | Market data | `get_market_movers` | Top gainers and losers over 1D to 1Y (Egypt and US) |  |
 | Market data | `get_trending` | Instruments trending on Thndr, as the app's Explore tab shows them |  |
