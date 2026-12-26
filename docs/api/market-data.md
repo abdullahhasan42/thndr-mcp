@@ -849,16 +849,20 @@ There is a third batch source, but it is not an HTTP endpoint of its own. It reu
 - ThndrX 3.11's market watch reads this KrakenD route; the path is in the bundle (`endpoints.generated.md`).
 - `market`: `egypt`, `us`, `adsm` (UAE), `tdwl` or `simulator`. Egypt answered 282 rows of 63 fields (about 400 KB).
 - Response `{assets: [...]}`: a superset of the assets-service marketwatch row (§1.3), adding price limits, 1W, 1M,
-  6M and 1Y price anchors, 52-week distances, order and trade totals and the symbol state. Errors come as an
+  6M and 1Y price anchors, order and trade totals and the symbol state. Errors come as an
   `error_*` key inside an HTTP 200, like every KrakenD call.
-- `get_market_watch` keeps every scalar field under Thndr's own name; objects, arrays and rows without an `asset_id`
-  are dropped.
+- `get_market_watch` maps each row to a `MarketWatchRow`: the `Quote` fields plus the fields only this feed sends.
+  The ticker comes from `symbol_code`, else `reuters`. Rows without a usable asset id or ticker are dropped.
+- A `last_trade_price` of 0 means no trade yet today, so the trade price and the change are null.
+- The tool returns 20 rows per page by default, each with `instrumentId`, `ticker`, `last`, `changePercent`,
+  `volume`, `value`, `bid` and `ask`. The caller can name other fields.
 
 #### 4e. `GET /securities/v1/details?asset_id=A&asset_id=B…` [C] [live-verified 2026-12-18]
 
 - Same request shape as §4a; the response is `{count, results}` with 84 fields per result.
 - Thndr returns at most 10 results per call, whatever the paging parameters, so `get_listing_flags` asks for 10 ids
-  at a time, one call after another.
+  at a time, one call after another. It reads every selected stock before it cuts the page, and lists the stocks
+  with no result in `notReturned`.
 - Listing fields read: `id`, `symbol`, `isin`, `reuters`, `market_id`, `industry`, `is_tradable`,
   `is_shariah_compliant`, `is_volatile`, `is_illiquid`, `is_close_only`, `is_marked_for_delisting`, `delisting_date`,
   `are_foreigners_allowed`, `marginable`, `is_otc`, `is_right`, `is_ipo`, `is_realtime_price_enabled`,

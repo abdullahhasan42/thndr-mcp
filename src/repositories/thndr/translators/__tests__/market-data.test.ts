@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketwatchAssetDto } from '../../../../data-sources/thndr/dto/market-data';
+import { MARKET_WATCH_FIELDS } from '../../../../domain/market-data/market-watch';
 import {
   indicatorToQuote,
   mapCurrency,
@@ -10,6 +11,7 @@ import {
   toCandle,
   toConstituentIds,
   toInstrument,
+  toMarketWatchRow,
   toOrderBook,
   toQuote,
   toTapeTrade,
@@ -553,5 +555,61 @@ describe('mapRows', () => {
     expect(mapRows([1, 2, 3], (n) => (n === 2 ? null : n * 10))).toEqual([10, 30]);
     expect(mapRows(null, (n: number) => n)).toEqual([]);
     expect(mapRows({} as never, (n: number) => n)).toEqual([]);
+  });
+});
+
+describe('toMarketWatchRow', () => {
+  it('reads a last trade price of 0 as no trade yet today', () => {
+    const row = toMarketWatchRow({
+      asset_id: ID,
+      reuters: 'COMI',
+      last_trade_price: 0,
+      last_change: -50,
+      last_change_prc: -100,
+      close_price: 50,
+    });
+    expect(row).toMatchObject({ last: 50, lastTradePrice: null, change: null, changePercent: null });
+  });
+
+  it('takes the ticker from symbol_code, else from reuters', () => {
+    const named = toMarketWatchRow({ asset_id: ID, symbol_code: 'COMI', reuters: 'COMI.CA' });
+    expect(named?.ticker.value).toBe('COMI');
+    expect(named?.reuters).toBe('COMI.CA');
+    expect(toMarketWatchRow({ asset_id: ID, reuters: 'COMI.CA' })?.ticker.value).toBe('COMI.CA');
+  });
+
+  it('nulls the stock-only extras of an index row and any anchor of 0', () => {
+    const row = toMarketWatchRow({
+      asset_id: ID,
+      market_id: 'INDX',
+      symbol_code: 'EGX30',
+      total_bids: 1,
+      total_asks: 1,
+      total_buy: 1,
+      total_sell: 1,
+      day_trade_limit: 1,
+      is_same_day: true,
+      enable_price_limit: true,
+      is_right: false,
+      price_anchor_1w: 0,
+      price_anchor_1m: 100,
+    });
+    expect(row).toMatchObject({
+      totalBidQuantity: null,
+      totalAskQuantity: null,
+      totalBuy: null,
+      totalSell: null,
+      dayTradeLimit: null,
+      sameDayTradable: null,
+      priceLimitEnabled: null,
+      right: null,
+      priceAnchor1w: null,
+      priceAnchor1m: 100,
+    });
+  });
+
+  it('maps exactly the market watch fields, the asset id and the ticker', () => {
+    const row = toMarketWatchRow({ asset_id: ID, reuters: 'COMI' });
+    expect(Object.keys(row ?? {}).sort()).toEqual([...MARKET_WATCH_FIELDS, 'instrumentId', 'ticker'].sort());
   });
 });

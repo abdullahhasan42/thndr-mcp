@@ -9,8 +9,9 @@ import type { ClosePoint, CloseSpan } from '../../domain/market-data/close-serie
 import type { Instrument, Quote } from '../../domain/market-data/instrument';
 import type { LatestPrice } from '../../domain/market-data/latest-price';
 import type { ListingDetails } from '../../domain/market-data/listing';
+import type { MarketWatchRow } from '../../domain/market-data/market-watch';
 import type { MarketSession, OrderBook, TapeTrade } from '../../domain/market-data/order-book';
-import type { MarketDataRepository, MarketWatchRow } from '../../domain/market-data/repository';
+import type { MarketDataRepository } from '../../domain/market-data/repository';
 import type { Screener } from '../../domain/market-data/screener';
 import { AssetId } from '../../domain/shared-kernel/asset-id';
 import type { Market } from '../../domain/shared-kernel/market';
@@ -92,6 +93,34 @@ export function aQuote(overrides: QuoteOverrides = {}): Quote {
     lastTradeVolume: 10,
     suspended: false,
     lastTradeAt: new Date('2026-01-01T12:00:00Z'),
+    ...rest,
+  };
+}
+
+type MarketWatchOverrides = QuoteOverrides & Partial<Omit<MarketWatchRow, 'instrumentId' | 'ticker'>>;
+
+/** A market watch row: `aQuote` plus the fields only the market watch feed sends. */
+export function aMarketWatchRow(overrides: MarketWatchOverrides = {}): MarketWatchRow {
+  const { id, ticker = 'COMI', ...rest } = overrides;
+  return {
+    ...aQuote({ id, ticker, ...rest }),
+    reuters: `${ticker}.CA`,
+    referencePrice: 98,
+    totalBidQuantity: 5000,
+    totalAskQuantity: 4000,
+    totalBuy: 600_000,
+    totalSell: 400_000,
+    averageChange: 0.5,
+    averageChangePercent: 0.51,
+    averageVolume180d: 750_000,
+    priceAnchor1w: 97,
+    priceAnchor1m: 95,
+    priceAnchor6m: 85,
+    priceAnchor1y: 75,
+    dayTradeLimit: 100_000,
+    sameDayTradable: true,
+    priceLimitEnabled: true,
+    right: false,
     ...rest,
   };
 }
@@ -188,7 +217,7 @@ export class FakeMarketDataRepository implements MarketDataRepository {
   instruments: Instrument[] = [];
   quotes: Partial<Record<Market, Quote[]>> = {};
   indicators: Partial<Record<Market, Quote[]>> = {};
-  /** Raw market watch rows per market. */
+  /** Market watch rows per market. */
   marketWatch: Partial<Record<Market, MarketWatchRow[]>> = {};
   /** Listing details, served for the ids asked. */
   listing: ListingDetails[] = [];

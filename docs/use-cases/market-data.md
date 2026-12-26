@@ -195,51 +195,61 @@ Thndr account holder. Both run the same use-case class through `runAndPresent`
 ## Market watch — `get_market_watch` (`GetMarketWatch`)
 
 - **Use case:** `GetMarketWatch` (`Query`) in `src/application/market-data/queries/get-market-watch.ts`
-- **Invoke:** MCP `get_market_watch {"symbols": ["COMI", "HRHO"], "fields": ["last_trade_price", "pe_ratio"]}`; CLI
-  `thndr get-market-watch [--symbols COMI,HRHO] [--fields last_trade_price,pe_ratio]`
-- **Goal:** every field ThndrX's market watch has, row by row, for scripts that need more than the snapshot.
+- **Invoke:** MCP `get_market_watch {"symbols": ["COMI", "HRHO"], "fields": ["last", "peRatio"]}`; CLI
+  `thndr get-market-watch [--symbols COMI,HRHO] [--fields last,peRatio] [--limit 20] [--offset 0]`
+- **Goal:** the market watch rows of a market, one page at a time, with only the fields the caller needs.
 - **Markets:** the `market` code goes to Thndr as is (`egypt`, `us`, `adsm` for the UAE, `simulator`); the live
   probe covered Egypt (282 rows, 63 fields).
 - **Input:** `market`, `symbols` (optional, up to 500: ticker, Reuters code or asset id, any case), `fields`
-  (optional, up to 100 Thndr field names, e.g. `last_trade_price`, `pe_ratio`).
+  (optional: `MarketWatchRow` field names; default `last`, `changePercent`, `volume`, `value`, `bid`, `ask`), `limit`
+  (1 to 100, default 20), `offset` (default 0).
 - **Main flow:**
   1. Fetch the whole market watch (one call).
-  2. With `symbols`, keep the matching rows in the asked order (a row named twice is kept once) and list the
-     symbols with no row.
-  3. With `fields`, keep only those fields plus `asset_id` and `symbol_code`, so each row can still be joined back.
-- **Alternative/error flows:** empty `symbols` or `fields` lists filter nothing. A KrakenD embedded error →
-  `UPSTREAM_ERROR`; other common errors.
-- **Output:** `market`, `count`, `fields` (every field name in the returned rows, sorted), `rows` (scalar fields keyed
-  as Thndr names them: last, change, open/high/low, bid/ask with volumes, totals, trades, volume, value, 5/30/90-day
-  averages, price limits, 1W/1M/6M/1Y anchors, 52-week range, listed shares, market cap, P/E, EPS, dividend yield,
-  day-trade limit, symbol state, rights flag), `missing`.
+  2. Without `symbols`, take every row, sorted by ticker. With `symbols`, take the matching rows in the asked order (a
+     row named twice is kept once) and list the symbols with no row.
+  3. Cut the page and keep `instrumentId`, `ticker` and the asked fields.
+- **Alternative/error flows:** empty `symbols` or `fields` lists count as omitted. An unknown field or a `limit` over
+  100 → `INVALID_INPUT`. A KrakenD embedded error → `UPSTREAM_ERROR`; other common errors.
+- **Output:** `market`, `total` (selected rows before paging), `offset`, `rows` (`instrumentId`, `ticker`, then the
+  fields), `missing`. A stock with no trade today has the close as `last` and a null `change`, `changePercent` and
+  `lastTradePrice`.
 - **Thndr endpoints:** `GET krakend /securities/v1/marketwatch?market=`.
 
 ## Listing flags — `get_listing_flags` (`GetListingFlags`)
 
 - **Use case:** `GetListingFlags` (`Query`) in `src/application/market-data/queries/get-listing-flags.ts`
 - **Invoke:** MCP `get_listing_flags {"restrictedOnly": true}`; CLI
-  `thndr get-listing-flags [COMI HRHO] [--restricted-only]`
+  `thndr get-listing-flags [COMI HRHO] [--restricted-only] [--fields isin,board] [--limit 20] [--offset 0]`
 - **Goal:** the listing status and trading restrictions ThndrX keeps per EGX instrument but does not show in its
   market watch.
 - **Markets:** Egypt only (no `market` input).
 - **Input:** `symbols` (optional, up to 500: ticker, Reuters code or asset id, any case; omit for the whole board),
-  `restrictedOnly` (default false: keep only instruments that raise a restriction flag).
+  `restrictedOnly` (default false: keep only instruments that raise a restriction flag), `fields` (optional: row
+  field names; default `restrictions`, `unknownFlags`, `shariahCompliant`), `limit` (1 to 100, default 20), `offset`
+  (default 0).
 - **Main flow:**
   1. Fetch Egypt's market watch, which lists every EGX instrument with its asset id (no per-symbol search).
-  2. With `symbols`, keep the matching rows and list the symbols with no row.
-  3. Fetch the listing details of the picked asset ids (malformed ids skipped, duplicates removed), 10 per call, one
-     call after another.
+  2. Without `symbols`, take every row, sorted by ticker. With `symbols`, take the matching rows in the asked order
+     and list the symbols with no row.
+  3. Fetch the listing details of every selected asset id (duplicates removed), 10 per call, one call after another,
+     and put them in the selected order.
   4. Derive each row's restriction flags, in this order: `volatile`, `illiquid`, `closeOnly`, `markedForDelisting`,
      `otc`, `right`, `notTradable` (tradable is false), `noForeigners` (foreigners allowed is false). A flag Thndr
-     leaves unset is not raised.
-  5. With `restrictedOnly`, drop rows with no flag; count the flags over the returned rows.
+     leaves unset is not raised; the row names it in `unknownFlags`.
+  5. Count the flags over every selected stock with details, and list the selected stocks without details in
+     `notReturned`.
+  6. With `restrictedOnly`, list in `unknownFlags` the stocks with no raised flag and at least one unknown flag, and
+     keep only the rows with a raised flag.
+  7. Set `total`, cut the page and keep `instrumentId`, `ticker` and the asked fields.
 - **Alternative/error flows:** a KrakenD embedded error → `UPSTREAM_ERROR`; other common errors.
-- **Output:** `market` (`egypt`), `count`, `summary` (instruments per restriction flag, plus `shariahCompliant`),
-  `rows` (`instrumentId`, `ticker`, `isin`, `reuters`, `board`, `industry`, `tradable`, `shariahCompliant`,
-  `volatile`, `illiquid`, `closeOnly`, `markedForDelisting`, `delistingDate`, `foreignersAllowed`, `marginable`,
-  `otc`, `right`, `ipo`, `realtimePrice`, `marketBuyEnabled`, `excludedFromMovers`, `riskLevel`, `ceo`,
-  `headquarters`, `establishedAt`, `restrictions`), `missing`. Booleans are null when Thndr does not say.
+- **Output:** `market` (`egypt`), `total` (rows before paging), `offset`, `summary` (instruments per restriction flag,
+  plus `shariahCompliant`), `rows` (`instrumentId`, `ticker`, then the fields, from `isin`, `reuters`, `board`,
+  `industry`, `tradable`, `shariahCompliant`, `volatile`, `illiquid`, `closeOnly`, `markedForDelisting`,
+  `delistingDate`, `foreignersAllowed`, `marginable`, `otc`, `right`, `ipo`, `realtimePrice`, `marketBuyEnabled`,
+  `excludedFromMovers`, `riskLevel`, `ceo`, `headquarters`, `establishedAt`, `restrictions`, `unknownFlags`), `missing`,
+  `notReturned` (`instrumentId`, `ticker`; empty when none) and, only with `restrictedOnly`, `unknownFlags`
+  (`ticker`, `flags`). Booleans are null when Thndr does not say. Do not read a stock in `notReturned` or
+  `unknownFlags` as unrestricted.
 - **Thndr endpoints:** `GET krakend /securities/v1/marketwatch?market=egypt`, then
   `GET krakend /securities/v1/details?asset_id=…` (up to 10 ids per call).
 

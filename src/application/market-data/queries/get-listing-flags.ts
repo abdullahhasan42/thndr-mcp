@@ -4,13 +4,60 @@ import {
   RESTRICTION_FLAGS,
   type RestrictionFlag,
   restrictionsOf,
+  unknownRestrictionsOf,
 } from '../../../domain/market-data/listing';
-import type { MarketWatchRow } from '../../../domain/market-data/repository';
-import { AssetId } from '../../../domain/shared-kernel/asset-id';
 import { symbolInput } from '../../inputs';
 import { type InputOf, Query } from '../../use-case';
 import type { MarketDataDependencies } from '../dependencies';
-import { matchesMarketWatchRow } from '../services/market-watch-match';
+import { selectMarketWatchRows } from '../services/market-watch-match';
+import { pickFields } from '../services/pick-fields';
+
+export type ListingFlagsRow = Omit<ListingDetails, 'instrumentId' | 'ticker'> & {
+  instrumentId: string;
+  /** The details' ticker, or the market watch ticker when they have none. */
+  ticker: string;
+  /** Restriction flags raised, e.g. ["volatile", "closeOnly"]. */
+  restrictions: RestrictionFlag[];
+  /** Restriction flags Thndr leaves empty, so an empty `restrictions` does not prove the stock is unrestricted. */
+  unknownFlags: RestrictionFlag[];
+};
+
+/** The `ListingFlagsRow` fields a caller can ask for; `instrumentId` and `ticker` are always sent. */
+const LISTING_FIELDS = [
+  'isin',
+  'reuters',
+  'board',
+  'industry',
+  'tradable',
+  'shariahCompliant',
+  'volatile',
+  'illiquid',
+  'closeOnly',
+  'markedForDelisting',
+  'delistingDate',
+  'foreignersAllowed',
+  'marginable',
+  'otc',
+  'right',
+  'ipo',
+  'realtimePrice',
+  'marketBuyEnabled',
+  'excludedFromMovers',
+  'riskLevel',
+  'ceo',
+  'headquarters',
+  'establishedAt',
+  'restrictions',
+  'unknownFlags',
+] as const satisfies ReadonlyArray<keyof ListingFlagsRow>;
+
+/** Fields of a row when the caller names none. */
+const DEFAULT_FIELDS: readonly (typeof LISTING_FIELDS)[number][] = [
+  'restrictions',
+  'unknownFlags',
+  'shariahCompliant',
+];
+const DEFAULT_LIMIT = 20;
 
 const input = {
   symbols: z
@@ -22,32 +69,42 @@ const input = {
     .boolean()
     .default(false)
     .describe('Only instruments that raise a restriction flag (volatile, illiquid, close-only, delisting…)'),
-};
-
-export type ListingFlagsRow = Omit<ListingDetails, 'instrumentId'> & {
-  instrumentId: string;
-  /** Restriction flags raised, e.g. ["volatile", "closeOnly"]. */
-  restrictions: RestrictionFlag[];
+  fields: z
+    .array(z.enum(LISTING_FIELDS))
+    .optional()
+    .describe(
+      'Fields of each row besides instrumentId and ticker; omit for restrictions, unknownFlags and shariahCompliant',
+    ),
+  limit: z.number().int().min(1).max(100).default(DEFAULT_LIMIT).describe('Rows per page, from 1 to 100'),
+  offset: z.number().int().min(0).default(0).describe('Rows to skip before the page starts'),
 };
 
 export interface ListingFlagsView {
   market: 'egypt';
-  count: number;
-  /** Instruments per raised restriction flag, plus shariah-compliant ones, over the returned rows. */
+  /** Number of rows before paging. */
+  total: number;
+  offset: number;
+  /** Instruments per raised restriction flag, plus shariah-compliant ones, over every selected stock. */
   summary: Record<RestrictionFlag | 'shariahCompliant', number>;
-  rows: ListingFlagsRow[];
+  rows: Array<Pick<ListingFlagsRow, 'instrumentId' | 'ticker'> & Partial<ListingFlagsRow>>;
   /** Requested symbols the market watch does not list. */
   missing: string[];
+  /** Selected stocks Thndr sent no listing details for. */
+  notReturned: Array<{ instrumentId: string; ticker: string }>;
+  /** With `restrictedOnly`: stocks with no raised flag and at least one unknown one. */
+  unknownFlags?: Array<{ ticker: string; flags: RestrictionFlag[] }>;
 }
 
 export class GetListingFlags extends Query<typeof input, ListingFlagsView> {
   readonly name = 'get_listing_flags';
   readonly title = 'Listing flags';
   readonly description =
-    'Egypt only: listing status and trading restrictions per instrument, which ThndrX keeps but does not show in ' +
-    'the market watch — shariah compliance, volatile, illiquid, close-only, marked for delisting (with date), ' +
-    'foreigners allowed, marginable, OTC, right, IPO, market buy enabled, excluded from movers, risk level, ISIN, ' +
-    'Reuters code, board, CEO and headquarters. Each row lists the restriction flags it raises; `summary` counts them.';
+    'Egypt only: trading restrictions and shariah status per stock, 20 per page by default. Restrictions are ' +
+    'volatile, illiquid, close-only, marked for delisting, OTC, rights, not tradable and closed to foreigners. ' +
+    '`summary` counts them over every selected stock. `unknownFlags` on a row names the flags Thndr leaves empty, ' +
+    'and with `restrictedOnly` the same name at the top lists the stocks left out because of them. `notReturned` ' +
+    'lists stocks Thndr sent no flags for. Do not read any of these as unrestricted. Name more details in `fields`, such as ISIN, board or delisting date. The whole market takes ' +
+    'about 30 requests, so pass `symbols` when you can.';
   readonly context = 'market-data';
   readonly input = input;
 
@@ -57,31 +114,56 @@ export class GetListingFlags extends Query<typeof input, ListingFlagsView> {
 
   async execute(params: InputOf<typeof input>): Promise<ListingFlagsView> {
     // The market watch lists every EGX instrument with its asset id, so no per-symbol search is needed.
-    const board = await this.deps.repository.getMarketWatchRows('egypt');
-    const missing: string[] = [];
-    let picked: MarketWatchRow[] = board;
-    if (params.symbols && params.symbols.length > 0) {
-      picked = [];
-      for (const symbol of params.symbols) {
-        const row = board.find((r) => matchesMarketWatchRow(r, symbol));
-        // A row without a usable asset id cannot be looked up, so it counts as missing.
-        if (row && AssetId.isAssetId(String(row.asset_id))) picked.push(row);
-        else missing.push(symbol);
-      }
+    const { rows: selected, missing } = selectMarketWatchRows(
+      await this.deps.repository.getMarketWatchRows('egypt'),
+      params.symbols,
+    );
+    const details = await this.deps.repository.getListingDetails(selected.map((r) => r.instrumentId));
+    const byId = new Map(details.map((d) => [d.instrumentId.value, d]));
+
+    const found: ListingFlagsRow[] = [];
+    const notReturned: ListingFlagsView['notReturned'] = [];
+    for (const watch of selected) {
+      const item = byId.get(watch.instrumentId.value);
+      if (item) found.push(toRow(item, watch.ticker.value));
+      else notReturned.push({ instrumentId: watch.instrumentId.value, ticker: watch.ticker.value });
     }
-    const ids = picked
-      .map((r) => String(r.asset_id))
-      .filter((id) => AssetId.isAssetId(id))
-      .map((id) => AssetId.of(id));
-    const details = await this.deps.repository.getListingDetails(ids);
-    let rows = details.map(toRow);
-    if (params.restrictedOnly) rows = rows.filter((r) => r.restrictions.length > 0);
-    return { market: 'egypt', count: rows.length, summary: summarise(rows), rows, missing };
+    const summary = summarise(found);
+
+    let rows = found;
+    let unknownFlags: ListingFlagsView['unknownFlags'];
+    if (params.restrictedOnly) {
+      unknownFlags = found
+        .filter((r) => r.restrictions.length === 0 && r.unknownFlags.length > 0)
+        .map((r) => ({ ticker: r.ticker, flags: r.unknownFlags }));
+      rows = rows.filter((r) => r.restrictions.length > 0);
+    }
+
+    const fields = params.fields?.length ? params.fields : DEFAULT_FIELDS;
+    const keys = ['instrumentId', 'ticker', ...fields] as const;
+    const offset = params.offset ?? 0;
+    const page = rows.slice(offset, offset + (params.limit ?? DEFAULT_LIMIT));
+    return {
+      market: 'egypt',
+      total: rows.length,
+      offset,
+      summary,
+      rows: page.map((row) => pickFields<ListingFlagsRow, keyof ListingFlagsRow>(row, keys)),
+      missing,
+      notReturned,
+      ...(unknownFlags ? { unknownFlags } : {}),
+    };
   }
 }
 
-function toRow(details: ListingDetails): ListingFlagsRow {
-  return { ...details, instrumentId: details.instrumentId.value, restrictions: restrictionsOf(details) };
+function toRow(details: ListingDetails, watchTicker: string): ListingFlagsRow {
+  return {
+    ...details,
+    instrumentId: details.instrumentId.value,
+    ticker: details.ticker ?? watchTicker,
+    restrictions: restrictionsOf(details),
+    unknownFlags: unknownRestrictionsOf(details),
+  };
 }
 
 function summarise(rows: readonly ListingFlagsRow[]): ListingFlagsView['summary'] {

@@ -6,13 +6,14 @@ import type {
   MarketDepthResponseDto,
   MarketIndicatorDto,
   MarketwatchAssetDto,
+  SecuritiesMarketwatchAssetDto,
   TradeDto,
 } from '../../../data-sources/thndr/dto/market-data';
 import { parseTimestamp, toNumber, toStringOrNull } from '../../../data-sources/thndr/wire';
 import { type Candle, type CandleResolution, createCandle } from '../../../domain/market-data/candle';
 import type { Instrument, Quote } from '../../../domain/market-data/instrument';
+import type { MarketWatchRow } from '../../../domain/market-data/market-watch';
 import type { BookLevel, OrderBook, TapeTrade, TradeSide } from '../../../domain/market-data/order-book';
-import type { MarketWatchRow } from '../../../domain/market-data/repository';
 import { AssetId } from '../../../domain/shared-kernel/asset-id';
 import { type Market, parseAssetClass } from '../../../domain/shared-kernel/market';
 import type { Currency } from '../../../domain/shared-kernel/money';
@@ -325,19 +326,42 @@ export function toTapeTrade(dto: TradeDto | null | undefined): TapeTrade | null 
 }
 
 /**
- * One market watch row with every scalar field kept as Thndr names it (objects and arrays dropped, so the row stays
- * flat). Rows without an `asset_id` are rejected.
+ * Maps one KrakenD market watch row with the rules of {@link toQuote}, plus the fields only this feed sends.
+ * A last trade price of 0 means no trade yet today, so the trade price and the change (which Thndr then
+ * sends as minus the previous close) are unknown.
  */
-export function toMarketWatchRow(dto: Record<string, unknown> | null | undefined): MarketWatchRow | null {
-  if (!dto || typeof dto !== 'object' || typeof dto.asset_id !== 'string' || dto.asset_id === '') return null;
-  const row: Record<string, string | number | boolean | null> = {};
-  for (const [key, value] of Object.entries(dto)) {
-    // Parsed JSON has no NaN or Infinity, so every number is finite.
-    if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) {
-      row[key] = value as string | number | boolean | null;
-    }
-  }
-  return Object.freeze(row);
+export function toMarketWatchRow(
+  dto: SecuritiesMarketwatchAssetDto | null | undefined,
+): MarketWatchRow | null {
+  if (!dto || typeof dto !== 'object') return null;
+  const quote = toQuote({ ...dto, reuters: stringOrNull(dto.symbol_code) ?? dto.reuters });
+  if (!quote) return null;
+  const isIndex = quote.board === 'INDX';
+  const stockOnly = <T>(value: T | null): T | null => (isIndex ? null : value);
+  const untraded = toNumber(dto.last_trade_price) === 0;
+  return Object.freeze({
+    ...quote,
+    change: untraded ? null : quote.change,
+    changePercent: untraded ? null : quote.changePercent,
+    lastTradePrice: positiveOrNull(quote.lastTradePrice),
+    reuters: stringOrNull(dto.reuters),
+    referencePrice: positiveOrNull(toNumber(dto.ref_price)),
+    totalBidQuantity: stockOnly(toNumber(dto.total_bids)),
+    totalAskQuantity: stockOnly(toNumber(dto.total_asks)),
+    totalBuy: stockOnly(toNumber(dto.total_buy)),
+    totalSell: stockOnly(toNumber(dto.total_sell)),
+    averageChange: toNumber(dto.avg_change),
+    averageChangePercent: toNumber(dto.avg_change_prc),
+    averageVolume180d: toNumber(dto.avg_180_day),
+    priceAnchor1w: positiveOrNull(toNumber(dto.price_anchor_1w)),
+    priceAnchor1m: positiveOrNull(toNumber(dto.price_anchor_1m)),
+    priceAnchor6m: positiveOrNull(toNumber(dto.price_anchor_6m)),
+    priceAnchor1y: positiveOrNull(toNumber(dto.price_anchor_1y)),
+    dayTradeLimit: stockOnly(toNumber(dto.day_trade_limit)),
+    sameDayTradable: stockOnly(booleanOrNull(dto.is_same_day)),
+    priceLimitEnabled: stockOnly(booleanOrNull(dto.enable_price_limit)),
+    right: stockOnly(booleanOrNull(dto.is_right)),
+  });
 }
 
 /** Maps every row of a list, dropping the ones the row mapper rejects (null). */

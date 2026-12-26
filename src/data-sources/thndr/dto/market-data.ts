@@ -109,13 +109,33 @@ export interface MarketwatchResponseDto {
   assets?: MarketwatchAssetDto[] | null;
 }
 
+/** One row of KrakenD `securities/v1/marketwatch`: the assets-service row plus the fields only this feed sends. */
+export interface SecuritiesMarketwatchAssetDto extends MarketwatchAssetDto {
+  symbol_code?: string | null;
+  ref_price?: WireNumber;
+  total_bids?: WireNumber;
+  total_asks?: WireNumber;
+  total_buy?: WireNumber;
+  total_sell?: WireNumber;
+  avg_change?: WireNumber;
+  avg_change_prc?: WireNumber;
+  avg_180_day?: WireNumber;
+  price_anchor_1w?: WireNumber;
+  price_anchor_1m?: WireNumber;
+  price_anchor_6m?: WireNumber;
+  price_anchor_1y?: WireNumber;
+  day_trade_limit?: WireNumber;
+  is_same_day?: boolean | null;
+  enable_price_limit?: boolean | null;
+  is_right?: boolean | null;
+}
+
 /**
  * Krakend `GET /securities/v1/marketwatch?market=` (the route ThndrX's market watch calls since late 2026; captured
- * 2026-12-18): about 61 fields per asset, a superset of the assets-service payload. Kept open because
- * `get_market_watch` passes every scalar field through.
+ * 2026-12-18): about 61 fields per asset, a superset of the assets-service payload.
  */
 export interface SecuritiesMarketwatchResponseDto {
-  assets?: Array<Record<string, unknown>> | null;
+  assets?: SecuritiesMarketwatchAssetDto[] | null;
 }
 
 /** One KrakenD `securities/v1/details` result (84 fields; the listing ones are typed). */

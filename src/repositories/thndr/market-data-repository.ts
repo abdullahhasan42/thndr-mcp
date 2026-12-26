@@ -25,8 +25,9 @@ import type { ClosePoint, CloseSpan } from '../../domain/market-data/close-serie
 import type { Instrument, Quote } from '../../domain/market-data/instrument';
 import type { LatestPrice } from '../../domain/market-data/latest-price';
 import type { ListingDetails } from '../../domain/market-data/listing';
+import type { MarketWatchRow } from '../../domain/market-data/market-watch';
 import type { MarketSession, OrderBook, TapeTrade } from '../../domain/market-data/order-book';
-import type { MarketDataRepository, MarketWatchRow } from '../../domain/market-data/repository';
+import type { MarketDataRepository } from '../../domain/market-data/repository';
 import type { Screener } from '../../domain/market-data/screener';
 import type { AssetId } from '../../domain/shared-kernel/asset-id';
 import type { Market } from '../../domain/shared-kernel/market';

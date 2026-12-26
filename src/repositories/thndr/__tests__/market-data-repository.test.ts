@@ -163,19 +163,18 @@ describe('ThndrMarketDataRepository', () => {
   });
 
   describe('getMarketWatchRows', () => {
-    it('calls the KrakenD securities feed and keeps every scalar field', async () => {
+    it('calls the KrakenD securities feed and maps the rows', async () => {
       const { fetch, gateway } = setup(() =>
         json({
           assets: [
             {
               asset_id: ID,
               symbol_code: 'COMI',
+              reuters: 'COMI.CA',
               last_trade_price: 80.5,
               price_anchor_1w: 78,
               enable_price_limit: true,
               pe_ratio: null,
-              nested: { x: 1 },
-              list: [1, 2],
             },
             { symbol_code: 'NOID' },
             { asset_id: '' },
@@ -188,16 +187,16 @@ describe('ThndrMarketDataRepository', () => {
         path: `${KRAKEND}/securities/v1/marketwatch`,
         query: { market: 'adsm' },
       });
-      expect(rows).toEqual([
-        {
-          asset_id: ID,
-          symbol_code: 'COMI',
-          last_trade_price: 80.5,
-          price_anchor_1w: 78,
-          enable_price_limit: true,
-          pe_ratio: null,
-        },
-      ]);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        reuters: 'COMI.CA',
+        lastTradePrice: 80.5,
+        priceAnchor1w: 78,
+        priceLimitEnabled: true,
+        peRatio: null,
+      });
+      expect(rows[0]?.instrumentId.value).toBe(ID);
+      expect(rows[0]?.ticker.value).toBe('COMI');
       expect(Object.isFrozen(rows[0])).toBe(true);
     });
 

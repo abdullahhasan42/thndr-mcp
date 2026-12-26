@@ -57,3 +57,8 @@ export type RestrictionFlag = (typeof RESTRICTION_FLAGS)[number][0];
 export function restrictionsOf(details: ListingDetails): RestrictionFlag[] {
   return RESTRICTION_FLAGS.filter(([, field, raised]) => details[field] === raised).map(([flag]) => flag);
 }
+
+/** The restriction flags Thndr does not say anything about, in `RESTRICTION_FLAGS` order. */
+export function unknownRestrictionsOf(details: ListingDetails): RestrictionFlag[] {
+  return RESTRICTION_FLAGS.filter(([, field]) => details[field] === null).map(([flag]) => flag);
+}
