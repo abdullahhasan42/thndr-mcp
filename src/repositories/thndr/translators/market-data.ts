@@ -296,13 +296,14 @@ export function toOrderBook(dto: MarketDepthResponseDto | null | undefined): Ord
 }
 
 /**
- * The trades book labels each print by the side that took liquidity: `BID` = buyer-initiated (a buy), `ASK` =
- * seller-initiated (a sell), as live payloads show since 2026-12. `BUY`/`SELL` are accepted too.
+ * The trades book labels each print by the book side it hit: `ASK` is a buyer lifting the offer (a buy),
+ * `BID` is a seller hitting the bid (a sell). ThndrX colours its trade rows the same way: `ASK` green,
+ * `BID` red. `BUY` and `SELL` are accepted too. `MID`, `LCK` and anything else stay unknown.
  */
 function toTradeSide(raw: unknown): TradeSide {
   const value = typeof raw === 'string' ? raw.toUpperCase() : '';
-  if (value === 'BUY' || value === 'BID') return 'BUY';
-  if (value === 'SELL' || value === 'ASK') return 'SELL';
+  if (value === 'BUY' || value === 'ASK') return 'BUY';
+  if (value === 'SELL' || value === 'BID') return 'SELL';
   return 'UNKNOWN';
 }
 

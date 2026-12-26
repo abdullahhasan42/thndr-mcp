@@ -438,9 +438,9 @@ interface Trade {                                          // [C] names from laz
 }
 ```
 
-Since ThndrX 3.11 (live 2026-12-18) v3 prints carry `side: "BID"` or `"ASK"`: the book side that took liquidity, so
-`BID` is a buyer-initiated print and `ASK` a seller-initiated one. The translator maps `BID`/`BUY` to `BUY` and
-`ASK`/`SELL` to `SELL`, in any case; anything else stays `UNKNOWN`.
+Since ThndrX 3.11 (live 2026-12-18) v3 prints carry `side: "BID"` or `"ASK"`: the book side the print hit. `ASK` is a
+buyer lifting the offer and `BID` is a seller hitting the bid, and ThndrX colours them green and red. The translator
+maps `ASK`/`BUY` to `BUY` and `BID`/`SELL` to `SELL`, in any case; `MID`, `LCK` and anything else stay `UNKNOWN`.
 
 ---
 

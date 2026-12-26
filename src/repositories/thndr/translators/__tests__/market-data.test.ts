@@ -530,9 +530,11 @@ describe('toTapeTrade', () => {
       side: 'BUY',
       time: null,
     });
-    // Live trades-book prints are labelled by the aggressor's book side: BID = buyer-initiated, ASK = seller-initiated.
-    expect(toTapeTrade({ cursor: 'a', price: 1, volume: 1, side: 'BID' })?.side).toBe('BUY');
-    expect(toTapeTrade({ cursor: 'a', price: 1, volume: 1, side: 'ask' })?.side).toBe('SELL');
+    // Labelled by the book side the print hit: ASK = a buyer lifted the offer, BID = a seller hit the bid.
+    expect(toTapeTrade({ cursor: 'a', price: 1, volume: 1, side: 'ASK' })?.side).toBe('BUY');
+    expect(toTapeTrade({ cursor: 'a', price: 1, volume: 1, side: 'bid' })?.side).toBe('SELL');
+    expect(toTapeTrade({ cursor: 'a', price: 1, volume: 1, side: 'MID' })?.side).toBe('UNKNOWN');
+    expect(toTapeTrade({ cursor: 'a', price: 1, volume: 1, side: 'LCK' })?.side).toBe('UNKNOWN');
     expect(toTapeTrade({ cursor: 'a', price: 1, volume: 1, side: 'cross' })?.side).toBe('UNKNOWN');
     expect(toTapeTrade({ cursor: 'a', price: 1, volume: 1 })?.side).toBe('UNKNOWN');
   });

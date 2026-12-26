@@ -160,8 +160,8 @@ Thndr account holder. Both run the same use-case class through `runAndPresent`
   3. Return the last trade's cursor as `nextCursor`.
 - **Alternative/error flows:** common errors. No trades → `nextCursor: null`.
 - **Output:** `ticker`, `trades` (`price`, `quantity`, `side` `BUY`/`SELL`/`UNKNOWN`, `time`, `cursor`),
-  `nextCursor`. Thndr labels each print by the side that took liquidity: `BID` or `BUY` gives `BUY`, `ASK` or
-  `SELL` gives `SELL`, anything else `UNKNOWN`.
+  `nextCursor`. Thndr labels each print by the book side it hit: `ASK` or `BUY` gives `BUY`, `BID` or `SELL` gives
+  `SELL`, anything else `UNKNOWN`.
 - **Thndr endpoints:** resolve + `GET prod /assets-service/market-depth/v3/trades-book/{id}`.
 
 ## Market status — `get_market_status` (`GetMarketStatus`)
