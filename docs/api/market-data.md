@@ -291,7 +291,8 @@ stock fields as unknown (null). Index rows carry **no name**; the market indicat
 (live 2026-10-06: `SHARIAH` → "EGX33 (Sharia)", `EGX70 EWI` → "EGX70", `EGX30` → "EGX30"), so `IndexMembership`
 names indices from there. A row whose
 `last_trade_price` is 0 has not traded yet today: `last_change` is then `-previous_close` and `last_change_prc` 0
-(e.g. an OTC row).
+(e.g. an OTC row). thndr-mcp reports both as unknown (null) on such a row, and keeps them when `last_trade_price` is
+missing.
 
 Derived values the UI computes (useful for MCP tools): `market_cap = listed_shares * (last_trade_price || close_price)`,
 `relative_volume = total_volume / avg_30_day * 100`, `high_52_week_distance`, `low_52_week_distance` (% distance from last price),
@@ -564,7 +565,9 @@ key such as `ref_price`, a `DateRange`, an unparsable `StringArray`) make `scree
 them instead of passing silently. Smaller differences: `screen_market` hides suspended instruments unless
 `includeSuspended` is set (so a preset can return fewer rows than ThndrX); a field Thndr omits is null in our quotes
 and counts as 0 in a range (ThndrX reads `Number(undefined)` = NaN and fails the row — no such row was seen live);
-and a saved screener runs only on the market it was saved for.
+and a saved screener runs only on the market it was saved for. `last_change` and `last_change_prc` filters use the
+formulas above, not the quote's `change` and `changePercent`: a stock with no trade today counts as −100 % as in ThndrX,
+while its row in the results shows null.
 
 **Built-in "recommended screeners"** (client-only presets, module 22462 in `chunks_2409…js:47-180`; English names from
 the `screeners.recommendedScreeners.*` strings) [C]. All filters are `NumberRange` unless stated:

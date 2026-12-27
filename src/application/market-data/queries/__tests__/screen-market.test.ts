@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  anInstrument,
   aQuote,
   aScreener,
   FakeMarketDataRepository,
   idFor,
   setupMarketData,
 } from '../../../../__tests__/support/fake-market-data';
+import { mapRows, toQuote } from '../../../../repositories/thndr/translators/market-data';
+import { GetIndexConstituents } from '../get-index-constituents';
+import { GetPriceSnapshot } from '../get-price-snapshot';
 import { ScreenMarket } from '../screen-market';
 
 const quotes = [
@@ -250,6 +254,72 @@ describe('ScreenMarket', () => {
       await expect(
         new ScreenMarket(deps()).execute({ preset: 'moon-shots' as 'value-yield' }),
       ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+    });
+  });
+
+  describe('a stock with no trade today, from its marketwatch row', () => {
+    const wire = (
+      reuters: string,
+      last_trade_price: number,
+      last_change: number,
+      last_change_prc: number,
+    ) => ({
+      asset_id: idFor(reuters),
+      reuters,
+      market_id: 'NOPL',
+      eng_desc: 'Real Estate',
+      last_trade_price,
+      close_price: 80,
+      previous_close: 79.55,
+      last_change,
+      last_change_prc,
+      high_52_week: 100,
+      dividend_yield_perc: 5,
+    });
+    // Every traded stock fell, so a 0 % for the untraded one would make it the top gainer.
+    const rows = [
+      wire('IDLE', 0, -79.55, 0),
+      wire('DOWN1', 78.75, -0.8, -1.01),
+      wire('DOWN2', 77.96, -1.59, -2),
+      { ...wire('EGX30', 30_000, 300, 1.01), market_id: 'INDX' },
+    ];
+    function deps() {
+      const repository = new FakeMarketDataRepository({ quotes: { egypt: mapRows(rows, toQuote) } });
+      repository.constituents = { [idFor('EGX30')]: ['IDLE', 'DOWN1', 'DOWN2'].map(idFor) };
+      repository.screeners = [
+        aScreener({
+          id: 'fell',
+          filters: [{ field: 'changePercent', condition: { kind: 'between', min: null, max: -50 } }],
+        }),
+      ];
+      return setupMarketData(repository);
+    }
+    const run = (criteria: Record<string, unknown>) => new ScreenMarket(deps()).run(criteria);
+
+    it('is neither a top gainer nor a top loser, and fails every explicit change filter', async () => {
+      expect(tickers(await run({}))).toEqual(['DOWN1', 'DOWN2', 'IDLE']);
+      expect(tickers(await run({ order: 'asc' }))).toEqual(['DOWN2', 'DOWN1', 'IDLE']);
+      expect(tickers(await run({ minChangePercent: -1.5 }))).toEqual(['DOWN1']);
+      expect(tickers(await run({ maxChangePercent: 0 }))).toEqual(['DOWN1', 'DOWN2']);
+    });
+
+    it("still matches ThndrX screeners by ThndrX's formula, −100 %, while its change is null", async () => {
+      const fell = await run({ screenerId: 'fell' });
+      expect(tickers(fell)).toEqual(['IDLE']);
+      expect(fell.results[0]).toMatchObject({ last: 80, change: null, changePercent: null });
+      expect(tickers(await run({ preset: 'value-yield' }))).toContain('IDLE');
+    });
+
+    it('has a null change in a price snapshot and sorts last among index members', async () => {
+      const d = deps();
+      d.repository.instruments = [anInstrument({ ticker: 'IDLE' })];
+      const { quotes: snapshot } = await new GetPriceSnapshot(d).run({ symbols: ['IDLE'] });
+      expect(snapshot).toMatchObject([{ last: 80, change: null, changePercent: null }]);
+      const out = await new GetIndexConstituents(d).run({ index: 'EGX30', sortBy: 'changePercent' });
+      expect(out).toMatchObject({
+        index: { level: 30_000, changePercent: 1.01 },
+        members: [{ ticker: 'DOWN1' }, { ticker: 'DOWN2' }, { ticker: 'IDLE', changePercent: null }],
+      });
     });
   });
 });

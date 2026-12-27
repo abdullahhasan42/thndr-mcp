@@ -147,7 +147,13 @@ function positiveOrNull(value: number | null): number | null {
   return value !== null && value > 0 ? value : null;
 }
 
-/** Maps one marketwatch row (§1.3). Returns null when the asset id or ticker is missing/invalid. */
+/**
+ * Maps one marketwatch row (§1.3). Returns null when the asset id or ticker is missing/invalid.
+ *
+ * A last trade price of exactly 0 means no trade yet today: Thndr then sends minus the previous close as the change, so
+ * the change and change % are unknown (null). That holds for index rows too, whose level is never 0. A missing last
+ * trade price says nothing about trading, so Thndr's change is kept.
+ */
 export function toQuote(dto: MarketwatchAssetDto | null | undefined): Quote | null {
   if (!dto || typeof dto !== 'object') return null;
   const instrumentId = parseAssetIdOrNull(dto.asset_id);
@@ -160,7 +166,9 @@ export function toQuote(dto: MarketwatchAssetDto | null | undefined): Quote | nu
   // 1900-01-01 trade date): report those as unknown. Their value and volume are the members' totals.
   const stockOnly = (value: number | null) => (isIndex ? null : value);
   // ThndrX: `last_trade_price || close_price` (0 means "no trade yet today").
-  const last = positiveOrNull(toNumber(dto.last_trade_price)) ?? toNumber(dto.close_price);
+  const lastTradePrice = toNumber(dto.last_trade_price);
+  const untraded = lastTradePrice === 0;
+  const last = positiveOrNull(lastTradePrice) ?? toNumber(dto.close_price);
   const previousClose = toNumber(dto.previous_close);
   const listedShares = stockOnly(toNumber(dto.listed_shares));
   const change =
@@ -178,8 +186,8 @@ export function toQuote(dto: MarketwatchAssetDto | null | undefined): Quote | nu
     open: toNumber(dto.open_price),
     high: toNumber(dto.high_price),
     low: toNumber(dto.low_price),
-    change,
-    changePercent: toNumber(dto.last_change_prc),
+    change: untraded ? null : change,
+    changePercent: untraded ? null : toNumber(dto.last_change_prc),
     bid: stockOnly(toNumber(dto.bid_price)),
     bidSize: stockOnly(toNumber(dto.bid_volume)),
     ask: stockOnly(toNumber(dto.ask_price)),
@@ -199,7 +207,7 @@ export function toQuote(dto: MarketwatchAssetDto | null | undefined): Quote | nu
     averageVolume30d: toNumber(dto.avg_30_day),
     averageVolume5d: toNumber(dto.avg_5_day),
     averageVolume90d: toNumber(dto.avg_90_day),
-    lastTradePrice: toNumber(dto.last_trade_price),
+    lastTradePrice,
     lastTradeVolume: stockOnly(toNumber(dto.last_trade_volume)),
     suspended: dto.symbol_state === 'S',
     lastTradeAt: isIndex ? null : lastTradeAt,
@@ -327,9 +335,8 @@ export function toTapeTrade(dto: TradeDto | null | undefined): TapeTrade | null 
 
 /**
  * Maps one KrakenD market watch row with the rules of {@link toQuote}, plus the fields only this feed sends.
- * A last trade price of 0 means no trade yet today, so the trade price and the change (which Thndr then
- * sends as minus the previous close) are unknown. Any other price of 0 means there is none, such as the bid
- * when nobody is bidding.
+ * A price of 0 means there is none, such as the last trade price before the first trade of the day or the bid when
+ * nobody is bidding.
  */
 export function toMarketWatchRow(
   dto: SecuritiesMarketwatchAssetDto | null | undefined,
@@ -338,11 +345,8 @@ export function toMarketWatchRow(
   if (!dto || !quote) return null;
   const isIndex = quote.board === 'INDX';
   const stockOnly = <T>(value: T | null): T | null => (isIndex ? null : value);
-  const untraded = toNumber(dto.last_trade_price) === 0;
   return Object.freeze({
     ...quote,
-    change: untraded ? null : quote.change,
-    changePercent: untraded ? null : quote.changePercent,
     lastTradePrice: positiveOrNull(quote.lastTradePrice),
     open: positiveOrNull(quote.open),
     high: positiveOrNull(quote.high),

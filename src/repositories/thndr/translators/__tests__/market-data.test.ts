@@ -338,7 +338,7 @@ describe('toQuote', () => {
     });
   });
 
-  it('falls back to close price, computes change, and uses min/max limits', () => {
+  it('falls back to close price, leaves the change unknown, and uses min/max limits', () => {
     const quote = toQuote({
       ...row,
       last_trade_price: 0,
@@ -351,12 +351,48 @@ describe('toQuote', () => {
     expect(quote).toMatchObject({
       last: 80,
       lastTradePrice: 0,
-      change: 1,
+      change: null,
       marketCap: 80_000,
       lowerLimit: 1,
       upperLimit: 999,
       currency: 'USD',
       suspended: true,
+    });
+  });
+
+  it('leaves the change of a stock without a trade today unknown', () => {
+    const untraded = { ...row, previous_close: 79.55, last_change: -79.55, last_change_prc: 0 };
+    for (const last_trade_price of [0, '0', '0.00']) {
+      expect(toQuote({ ...untraded, last_trade_price })).toMatchObject({
+        last: 80,
+        lastTradePrice: 0,
+        previousClose: 79.55,
+        change: null,
+        changePercent: null,
+      });
+    }
+  });
+
+  it('keeps a real change of 0, and the change of a row without a last trade price', () => {
+    expect(toQuote({ ...row, last_trade_price: 79, last_change: 0, last_change_prc: 0 })).toMatchObject({
+      change: 0,
+      changePercent: 0,
+    });
+    for (const last_trade_price of [null, undefined]) {
+      const sparse = { ...row, last_trade_price };
+      expect(toQuote(sparse)).toMatchObject({ last: 80, change: 1.5, changePercent: 1.9 });
+      expect(toQuote({ ...sparse, last_change: null })).toMatchObject({ last: 80, change: 1 });
+    }
+  });
+
+  it('applies the same rule to index rows: a level of 0 has no change', () => {
+    const index = { ...row, reuters: 'EGX30', market_id: 'INDX' };
+    expect(toQuote(index)).toMatchObject({ change: 1.5, changePercent: 1.9 });
+    expect(toQuote({ ...index, last_trade_price: null })).toMatchObject({ change: 1.5, changePercent: 1.9 });
+    expect(toQuote({ ...index, last_trade_price: 0, last_change: -79, last_change_prc: 0 })).toMatchObject({
+      last: 80,
+      change: null,
+      changePercent: null,
     });
   });
 
