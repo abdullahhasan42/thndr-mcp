@@ -10,6 +10,7 @@
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
 </p>
 
+> [!WARNING]
 > **Unofficial and not affiliated with Thndr. Not financial advice. Provided "AS IS", at your own risk — to the maximum
 > extent permitted by law, the maintainers accept no responsibility for financial decisions, losses or any other
 > liability arising from its use.**
@@ -29,6 +30,7 @@ Both are generated from the same list of use-case classes and run them through o
 ([ADR 0012](docs/adr/0012-use-case-classes-shared-by-mcp-and-cli.md)). They share one login session
 ([ADR 0013](docs/adr/0013-persisted-login-flow-and-shared-session.md)).
 
+> [!IMPORTANT]
 > Thndr publishes no API. This project uses the private API of Thndr's own web platform
 > [ThndrX](https://x.thndr.app), reverse-engineered from its public JavaScript (see [`docs/api`](docs/api)). It is
 > not affiliated with or endorsed by Thndr. It may break when Thndr changes things. See the [Disclaimer](#disclaimer).
