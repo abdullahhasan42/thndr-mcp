@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketwatchAssetDto } from '../../../../data-sources/thndr/dto/market-data';
+import { MARKET_WATCH_FIELDS } from '../../../../domain/market-data/market-watch';
 import {
   indicatorToQuote,
   mapCurrency,
@@ -10,6 +11,7 @@ import {
   toCandle,
   toConstituentIds,
   toInstrument,
+  toMarketWatchRow,
   toOrderBook,
   toQuote,
   toTapeTrade,
@@ -553,5 +555,64 @@ describe('mapRows', () => {
     expect(mapRows([1, 2, 3], (n) => (n === 2 ? null : n * 10))).toEqual([10, 30]);
     expect(mapRows(null, (n: number) => n)).toEqual([]);
     expect(mapRows({} as never, (n: number) => n)).toEqual([]);
+  });
+});
+
+describe('toMarketWatchRow', () => {
+  it('reads a last trade price of 0 as no trade yet today', () => {
+    const row = toMarketWatchRow({
+      asset_id: ID,
+      reuters: 'COMI',
+      last_trade_price: 0,
+      last_change: -50,
+      last_change_prc: -100,
+      close_price: 50,
+    });
+    expect(row).toMatchObject({ last: 50, lastTradePrice: null, change: null, changePercent: null });
+  });
+
+  it('takes the ticker from reuters, since symbol_code holds the ISIN', () => {
+    const wire = { asset_id: ID, symbol_code: 'EGS60121C018', reuters: 'COMI' };
+    expect(toMarketWatchRow(wire)?.ticker.value).toBe('COMI');
+    const index = toMarketWatchRow({ asset_id: ID, market_id: 'INDX', reuters: 'EGX70 EWI' });
+    expect(index?.ticker.value).toBe('EGX70-EWI');
+    expect(index?.reuters).toBe('EGX70 EWI');
+  });
+
+  it('reads a price of 0 as no price', () => {
+    const zeros = { open_price: 0, high_price: 0, low_price: 0, bid_price: 0, ask_price: 0 };
+    const row = toMarketWatchRow({ asset_id: ID, reuters: 'COMI', close_price: 9.21, ...zeros });
+    expect(row).toMatchObject({ last: 9.21, open: null, high: null, low: null, bid: null, ask: null });
+  });
+
+  it('nulls the stock-only extras of an index row and any anchor of 0', () => {
+    const row = toMarketWatchRow({
+      asset_id: ID,
+      market_id: 'INDX',
+      reuters: 'EGX30',
+      total_bids: 1,
+      total_asks: 1,
+      day_trade_limit: 1,
+      is_same_day: true,
+      enable_price_limit: true,
+      is_right: false,
+      price_anchor_1w: 0,
+      price_anchor_1m: 100,
+    });
+    expect(row).toMatchObject({
+      totalBidQuantity: null,
+      totalAskQuantity: null,
+      dayTradeLimit: null,
+      sameDayTradable: null,
+      priceLimitEnabled: null,
+      right: null,
+      priceAnchor1w: null,
+      priceAnchor1m: 100,
+    });
+  });
+
+  it('maps exactly the market watch fields, the asset id and the ticker', () => {
+    const row = toMarketWatchRow({ asset_id: ID, reuters: 'COMI' });
+    expect(Object.keys(row ?? {}).sort()).toEqual([...MARKET_WATCH_FIELDS, 'instrumentId', 'ticker'].sort());
   });
 });

@@ -4,6 +4,8 @@ import type { Candle, CandleResolution } from './candle';
 import type { ClosePoint, CloseSpan } from './close-series';
 import type { Instrument, Quote } from './instrument';
 import type { LatestPrice } from './latest-price';
+import type { ListingDetails } from './listing';
+import type { MarketWatchRow } from './market-watch';
 import type { MarketSession, OrderBook, TapeTrade } from './order-book';
 import type { Screener } from './screener';
 
@@ -12,6 +14,13 @@ export interface MarketDataRepository {
   getInstrument(id: AssetId): Promise<Instrument>;
   /** Snapshot of every instrument of a market (ThndrX "marketwatch"). */
   getMarketQuotes(market: Market): Promise<Quote[]>;
+  /**
+   * Every instrument of a market from the KrakenD `securities/v1/marketwatch` feed, as the ThndrX market watch shows
+   * them today: a `Quote` plus the price anchors, order and trade totals and flags only this feed sends.
+   */
+  getMarketWatchRows(market: Market): Promise<MarketWatchRow[]>;
+  /** Listing status and trading restrictions (shariah, volatile, illiquid, close-only, delisting…) of instruments. */
+  getListingDetails(ids: readonly AssetId[]): Promise<ListingDetails[]>;
   /** OHLCV candles (Egypt only: empty for US/UAE instruments). */
   getCandles(id: AssetId, resolution: CandleResolution, from: Date, to: Date): Promise<Candle[]>;
   /** Latest prices of instruments of any market, in one call; instruments Thndr has no price for are absent. */

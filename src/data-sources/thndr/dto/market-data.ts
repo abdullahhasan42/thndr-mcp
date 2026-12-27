@@ -109,6 +109,67 @@ export interface MarketwatchResponseDto {
   assets?: MarketwatchAssetDto[] | null;
 }
 
+/** One row of KrakenD `securities/v1/marketwatch`: the assets-service row plus the fields only this feed sends. */
+export interface SecuritiesMarketwatchAssetDto extends MarketwatchAssetDto {
+  ref_price?: WireNumber;
+  total_bids?: WireNumber;
+  total_asks?: WireNumber;
+  avg_change?: WireNumber;
+  avg_change_prc?: WireNumber;
+  price_anchor_1w?: WireNumber;
+  price_anchor_1m?: WireNumber;
+  price_anchor_6m?: WireNumber;
+  price_anchor_1y?: WireNumber;
+  day_trade_limit?: WireNumber;
+  is_same_day?: boolean | null;
+  enable_price_limit?: boolean | null;
+  is_right?: boolean | null;
+}
+
+/**
+ * Krakend `GET /securities/v1/marketwatch?market=` (the route ThndrX's market watch calls since late 2026; captured
+ * 2026-12-18): about 61 fields per asset, a superset of the assets-service payload.
+ */
+export interface SecuritiesMarketwatchResponseDto {
+  assets?: SecuritiesMarketwatchAssetDto[] | null;
+}
+
+/** One KrakenD `securities/v1/details` result (84 fields; the listing ones are typed). */
+export interface SecuritiesDetailsDto {
+  id?: string | null;
+  symbol?: string | null;
+  isin?: string | null;
+  reuters?: string | null;
+  market_id?: string | null;
+  industry?: string | null;
+  is_tradable?: boolean | null;
+  is_shariah_compliant?: boolean | null;
+  is_volatile?: boolean | null;
+  is_illiquid?: boolean | null;
+  is_close_only?: boolean | null;
+  is_marked_for_delisting?: boolean | null;
+  delisting_date?: string | null;
+  are_foreigners_allowed?: boolean | null;
+  marginable?: boolean | null;
+  is_otc?: boolean | null;
+  is_right?: boolean | null;
+  is_ipo?: boolean | null;
+  is_realtime_price_enabled?: boolean | null;
+  is_buy_market_order_enabled?: boolean | null;
+  is_excluded_from_top_gainers_and_losers?: boolean | null;
+  risk_level?: string | null;
+  ceo?: string | null;
+  hq?: string | null;
+  established_at?: string | null;
+  [field: string]: unknown;
+}
+
+/** KrakenD `GET /securities/v1/details?asset_id=…` (repeatable; Thndr answers at most 10 results per call). */
+export interface SecuritiesDetailsResponseDto {
+  count?: number | null;
+  results?: SecuritiesDetailsDto[] | null;
+}
+
 /** Krakend `GET /feed/advanced-charts/v2/{id}/trades` (§2.2). */
 export interface CandleDto {
   timestamp?: string | number | null;
