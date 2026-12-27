@@ -40,6 +40,7 @@ shared path ([ADR 0012](adr/0012-use-case-classes-shared-by-mcp-and-cli.md)), sh
 | [0021](adr/0021-all-thndr-markets.md) | Markets egypt, us, uae and simulator, Thndr's wire codes mapped in the adapters, and a per-market feature table that makes unsupported combinations fail fast. |
 | [0022](adr/0022-distribution-ci-cd-and-versioning.md) | Installs from GitHub (`npx -y github:armaaar/thndr-mcp`), SemVer via release-please release PRs, CI on every PR, packages attached to GitHub Releases, npm publish gated on a secret. |
 | [0023](adr/0023-convert-valuation-multiples-to-reporting-currency.md) | `get_financials` converts each company's price into the currency it reports in (EGP↔USD) before computing price-based multiples; other mismatches are omitted with a note. |
+| [0024](adr/0024-privacy-mode-and-write-lock.md) | Two opt-in switches: `THNDR_ACCOUNT=off` hides account tools and blocks account paths, `THNDR_WRITES=off` blocks every change; each restricts only its own process. |
 | [0025](adr/0025-node-22-minimum.md) | Node.js 22.18+, 24.11+ or 26+, the range tsup 9 needs, because installing from GitHub builds on the user's Node; CI builds on the oldest versions. |
 
 ## Domains — [`domains/`](domains/README.md)
