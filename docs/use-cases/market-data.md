@@ -100,7 +100,8 @@ Thndr account holder. Both run the same use-case class through `runAndPresent`
 - **Output:** `quotes` (Egypt: last, previousClose, open/high/low, change, changePercent, bid/ask and sizes, volume,
   value, trades, lower/upper price limit, 52-week high/low, P/E, EPS, dividend yield, listed shares, market cap,
   5/30/90-day average volume, last trade price and volume, board, suspended, lastTradeAt; elsewhere the thin quote
-  above), `missing` (tickers) and `notes` (only when a thin quote is included, explaining the null fields).
+  above; an Egyptian stock with no trade today has the close as `last`, a `lastTradePrice` of 0 and a null `change` and
+  `changePercent`), `missing` (tickers) and `notes` (only when a thin quote is included, explaining the null fields).
 - **Thndr endpoints:** resolve + `GET prod /assets-service/assets/marketwatch` (Egypt) and/or
   `GET gateway /securities/v2/price?asset_id=…` (repeated, sorted, ≤ 50 per call; live-verified for EGX, US and ADX
   ids 2026-10-06).
@@ -273,7 +274,8 @@ Thndr account holder. Both run the same use-case class through `runAndPresent`
   3. Add relative volume to each row; apply the explicit criteria (null fields fail their filter) **and** the
      preset's and saved screener's filters, evaluated exactly as ThndrX does
      ([api §5.1](../api/market-data.md)).
-  4. Sort (nulls last) and take `limit`.
+  4. Sort (nulls last) and take `limit`. A stock with no trade today has a null `changePercent`: it fails the explicit
+     change filters and sorts last.
 - **Alternative/error flows:** unknown `index` → `NOT_FOUND` (lists the indices); unknown `screenerId` →
   `NOT_FOUND`; a saved screener with a filter thndr-mcp cannot evaluate, or saved for another market →
   `VALIDATION_ERROR` naming it; unknown

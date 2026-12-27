@@ -152,9 +152,9 @@ type FieldValue = number | string | null;
 
 /**
  * The value ThndrX's screener sees for `field` on a marketwatch row. Derived fields use ThndrX's formulas, including
- * its quirks: they read `lastTradePrice` (0 before the first trade of the day) rather than `last`, and treat missing
- * numbers as 0 (`a ?? 0`). Relative volume is rounded to an integer and is null when volume or the 30-day average is
- * 0 or missing.
+ * its quirks: they read `lastTradePrice` (0 before the first trade of the day, so a change of −100 %) rather than `last`
+ * or the quote's own `change` and `changePercent` (null then), and treat missing numbers as 0 (`a ?? 0`). Relative
+ * volume is rounded to an integer and is null when volume or the 30-day average is 0 or missing.
  */
 export function screenerValue(quote: Quote, field: ScreenerField): FieldValue {
   const traded = quote.lastTradePrice ?? 0;

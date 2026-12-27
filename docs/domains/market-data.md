@@ -44,6 +44,7 @@ API: [docs/api/market-data.md](../api/market-data.md), market status in
 | **Latest price** (`LatestPrice`) | Thndr's bulk price of one instrument, any market (mobile gateway `securities/v2/price`): `last` and its `kind` (`trade`, `close`, a fund's `nav`, an FX `rate`), its time, the day's open and previous close, bid/ask. |
 | **Snapshot market** | The market whose marketwatch serves a market (`snapshotMarket`): Egypt for Egypt and the simulator (it trades Egypt's listings; its own marketwatch answers 400), none for the US and the UAE. |
 | **Last price** | `last_trade_price` when > 0, else `close_price` (0 means no trade yet today), as ThndrX does. `Quote.lastTradePrice` keeps the raw value (0 before the first trade) because ThndrX's screener formulas read it. |
+| **Change**, **change %** | Today's move from the previous close. Null, not 0, when `last_trade_price` is 0 (no trade yet today): Thndr then sends minus the previous close as the change. |
 | **Price limits** | Daily price band (`lowerLimit`/`upperLimit`): the exchange's circuit-breaker limits. |
 | **Market cap** | Derived: `listedShares × last`. |
 | **Relative volume** | `volume / averageVolume30d × 100` (percent of the 30-day average). |
@@ -87,7 +88,7 @@ API: [docs/api/market-data.md](../api/market-data.md), market status in
 | `Instrument` | read model | `id`, `ticker`, `name`, `assetClass`, `market`, `currency` (`EGP`/`USD`/`AED`/null), `sector`, `board`, `tradable`, `suspended`, `priceDecimals` (2 or 3 on EGX), optional `description`, `logoUrl`, `tags` (visible tag names, Thndr's order, no duplicates). |
 | `Quote` | read model | Every numeric field nullable (Thndr often omits them). `board` is `INDX` for index rows, which are in the snapshot but never screening results or peers. `relativeVolume(quote)` returns null without a 30-day average. |
 | `Screener` (`screener.ts`) | read model, deep-frozen | `id`, `name`, `market`, `preset`, `filters` (each a `ScreenerField` and a condition: `between` inclusive with open null bounds, `oneOf`, `contains` ignoring case, `equals`, `equalsNumber`) and `unsupported` (Thndr filters that cannot be evaluated, described). `SCREENER_PRESETS` holds ThndrX's presets. |
-| `matchesScreener(quote, filters)` | domain service | ThndrX's evaluator (bundle module 86697): derived `price`, `change`, `changePercent` (from `lastTradePrice` and previous close), `relativeVolume` (rounded; null fails the row), 52-week distances; `Number(null)` = 0 in ranges. `describeFilter` words a filter (`value ≥ 1,000,000`). |
+| `matchesScreener(quote, filters)` | domain service | ThndrX's evaluator (bundle module 86697): derived `price`, `change`, `changePercent` (from `lastTradePrice` and previous close, never the quote's own change: −100 % before the first trade, as in ThndrX), `relativeVolume` (rounded; null fails the row), 52-week distances; `Number(null)` = 0 in ranges. `describeFilter` words a filter (`value ≥ 1,000,000`). |
 | `Candle` | value (`createCandle`) | All of OHLCV finite, valid time, `high ≥ low`. Frozen. |
 | `ClosePoint` (`close-series.ts`, `createClosePoint`) | value | Valid time, finite close. Frozen. `sortCloses` (oldest first, one per instant), `mergeCloseSeries(finest, …, coarsest)` (a coarser series only adds points more than 12 h older than everything kept — Thndr stamps a day's close at 00:00Z in one span and 04:00Z in another), `spanCovering`, `closeGranularity`. |
 | `LatestPrice`, `quoteFromLatestPrice(instrument, price)` (`latest-price.ts`) | read model + domain service | Change = last − previous close (6 decimals), change % from a positive previous close (4 decimals), `lastTradePrice` only for a `trade` price; the quote is frozen. |
@@ -157,9 +158,10 @@ ThndrX evaluates screeners client-side on marketwatch rows; we do the same on th
   "Real Estate").
 - Range filters: price (`minPrice`/`maxPrice` on last), change % (`min/maxChangePercent`), `minValue` (traded
   value), `minRelativeVolume` (%), `maxPeRatio`, `minDividendYield` (%). A row whose field is **null fails** any
-  filter on that field.
+  filter on that field, so a stock with no trade today fails any change % filter.
 - Sort by `changePercent` (default), `value`, `volume`, `relativeVolume`, `marketCap`, `last`,
-  `dividendYieldPercent` or `peRatio`; `desc` by default. Nulls always sort last.
+  `dividendYieldPercent` or `peRatio`; `desc` by default. Nulls always sort last, so a stock
+  with no trade today is never among the top gainers or losers.
 - Returns `total` matching rows and the first `limit` (default 20, max 100), each with `relativeVolume`.
 - `preset` and `screenerId` add a ThndrX preset's or a saved screener's filters, evaluated with ThndrX's rules
   (`matchesScreener`, which differ from the explicit criteria: e.g. a null P/E counts as 0). Everything given applies

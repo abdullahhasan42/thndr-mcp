@@ -53,7 +53,7 @@ Thndr account holder. Both run the same use-case class through `runAndPresent`
   list of the market (a failing list is tolerated). 3. Label instruments with ticker, name, last price, change %.
 - **Errors:** empty id → `INVALID_INPUT`; unknown id → `UPSTREAM_ERROR` (404); common errors.
 - **Output:** `{ id, name, color, icon, count, market, instruments: [{ instrumentId, ticker, name, last,
-  changePercent }] }`.
+  changePercent }] }`. `changePercent` is null for a stock with no trade today.
 - **Thndr endpoints:** `GET prod /users-service/watchlists/{id}`, `GET prod /users-service/watchlists?market=`,
   marketwatch (labels).
 

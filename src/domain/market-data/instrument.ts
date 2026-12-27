@@ -42,6 +42,7 @@ export interface Quote {
   readonly open: number | null;
   readonly high: number | null;
   readonly low: number | null;
+  /** Change from the previous close; like `changePercent`, null when nothing traded yet today (never 0). */
   readonly change: number | null;
   readonly changePercent: number | null;
   readonly bid: number | null;
