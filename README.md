@@ -174,6 +174,7 @@ full object; call the matching query to see the new state (e.g. `create_watchlis
 | `THNDR_API_BASE_URL` / `THNDR_WEB_BASE_URL` | `https://prod.thndr.app` / `https://x.thndr.app/api` | API endpoints |
 | `THNDR_USER_AGENT` | Chrome-like | User agent of HTTP requests to Thndr |
 | `THNDR_DEVICE_NAME` | `thndr-mcp` | Device name in the login approval link (shown as a QR code; keep it short) |
+| `THNDR_LOGIN_ON_DEMAND` | on | The MCP server opens the browser login page when a call finds no session; `off` makes the call fail with its auth error instead, for unattended callers |
 
 ## Development
 
