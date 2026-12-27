@@ -530,6 +530,11 @@ describe('toTapeTrade', () => {
       side: 'BUY',
       time: null,
     });
+    // Labelled by the book side the print hit: ASK = a buyer lifted the offer, BID = a seller hit the bid.
+    expect(toTapeTrade({ cursor: 'a', price: 1, volume: 1, side: 'ASK' })?.side).toBe('BUY');
+    expect(toTapeTrade({ cursor: 'a', price: 1, volume: 1, side: 'bid' })?.side).toBe('SELL');
+    expect(toTapeTrade({ cursor: 'a', price: 1, volume: 1, side: 'MID' })?.side).toBe('UNKNOWN');
+    expect(toTapeTrade({ cursor: 'a', price: 1, volume: 1, side: 'LCK' })?.side).toBe('UNKNOWN');
     expect(toTapeTrade({ cursor: 'a', price: 1, volume: 1, side: 'cross' })?.side).toBe('UNKNOWN');
     expect(toTapeTrade({ cursor: 'a', price: 1, volume: 1 })?.side).toBe('UNKNOWN');
   });

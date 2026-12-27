@@ -295,9 +295,16 @@ export function toOrderBook(dto: MarketDepthResponseDto | null | undefined): Ord
   });
 }
 
+/**
+ * The trades book labels each print by the book side it hit: `ASK` is a buyer lifting the offer (a buy),
+ * `BID` is a seller hitting the bid (a sell). ThndrX colours its trade rows the same way: `ASK` green,
+ * `BID` red. `BUY` and `SELL` are accepted too. `MID`, `LCK` and anything else stay unknown.
+ */
 function toTradeSide(raw: unknown): TradeSide {
   const value = typeof raw === 'string' ? raw.toUpperCase() : '';
-  return value === 'BUY' || value === 'SELL' ? value : 'UNKNOWN';
+  if (value === 'BUY' || value === 'ASK') return 'BUY';
+  if (value === 'SELL' || value === 'BID') return 'SELL';
+  return 'UNKNOWN';
 }
 
 /** Maps one trades-book print (§3.2); rows without a cursor, price or volume yield null. */
