@@ -163,6 +163,26 @@ Tool names follow the [IBKR MCP](docs/adr/0008-ibkr-mcp-as-reference.md) where T
 full object; call the matching query to see the new state (e.g. `create_watchlist` → `get_watchlist`,
 `update_alert` → `get_alert`). Details are in [`docs/use-cases`](docs/use-cases).
 
+## Privacy mode
+
+Set `THNDR_ACCOUNT=off` to give an agent market data, watchlists and alerts without your cash, holdings, orders or
+notifications ([ADR 0024](docs/adr/0024-privacy-mode-and-write-lock.md)). Unset or `on`, every tool is available as
+before. Any value it does not recognise also turns privacy mode on, so a typo keeps your account hidden.
+
+- The 12 portfolio tools, `get_notifications` and `mark_notifications_read` are removed. A removed tool is never
+  registered: the MCP server does not list it and the CLI has no such command.
+- Every HTTP client that carries the session token checks each request before it is sent
+  ([`account-guard.ts`](src/data-sources/thndr/account-guard.ts)). A path with an account segment (`orders`,
+  `positions`, `portfolio`, `wallet-and-portfolio`, `account-activities`, `savings`, `notifications`,
+  `funding-service` and others) is refused with `ACCESS_DENIED`.
+- Keys that carry account money (`cash`, `balance`, `buying_power`, `wallet`, `portfolio_value`, `cost_basis`,
+  `average_cost` and their variants) are stripped from every response at any depth.
+
+The login clients carry no token and skip these checks: login is a sequence of `POST`s and reads no account data.
+The setting covers only the process it is set on. An agent that can also run commands or read files as you can still
+reach the saved session, so keep the session out of its reach if you need real isolation
+([ADR 0024](docs/adr/0024-privacy-mode-and-write-lock.md)).
+
 ## Configuration
 
 | Variable | Default | Purpose |
@@ -174,6 +194,7 @@ full object; call the matching query to see the new state (e.g. `create_watchlis
 | `THNDR_API_BASE_URL` / `THNDR_WEB_BASE_URL` | `https://prod.thndr.app` / `https://x.thndr.app/api` | API endpoints |
 | `THNDR_USER_AGENT` | Chrome-like | User agent of HTTP requests to Thndr |
 | `THNDR_DEVICE_NAME` | `thndr-mcp` | Device name in the login approval link (shown as a QR code; keep it short) |
+| `THNDR_ACCOUNT` | on | `off` (or any value other than `on`, `true`, `1`, `yes`) turns on [privacy mode](#privacy-mode): no portfolio or notification tools, account paths refused |
 | `THNDR_LOGIN_ON_DEMAND` | on | The MCP server opens the browser login page when a call finds no session; `off` makes the call fail with its auth error instead, for unattended callers |
 
 ## Development
