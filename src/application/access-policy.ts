@@ -1,9 +1,11 @@
 import type { UseCase } from './use-case';
 
-/** Which kinds of use case a deployment exposes (privacy mode, ADR 0024). */
+/** Which kinds of use case a deployment exposes (privacy mode and write lock, ADR 0024). */
 export interface AccessPolicy {
   /** Portfolio tools and personal engagement use cases (notifications). */
   readonly accountAccess: boolean;
+  /** Commands that change state at Thndr (watchlists, alerts, notifications). Identity commands are always kept. */
+  readonly allowWrites: boolean;
 }
 
 /** Engagement use cases that read or change personal account data (notifications carry fills and transfers). */
@@ -18,6 +20,7 @@ export function isAllowed(useCase: UseCase, policy: AccessPolicy): boolean {
     if (useCase.context === 'portfolio') return false;
     if (PERSONAL_ENGAGEMENT.has(useCase.name)) return false;
   }
+  if (!policy.allowWrites && useCase.kind === 'command' && useCase.context !== 'identity') return false;
   return true;
 }
 

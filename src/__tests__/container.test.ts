@@ -158,6 +158,43 @@ describe('composition root (end to end, fake network)', () => {
     });
   });
 
+  describe('write lock (THNDR_WRITES=off)', () => {
+    it('removes the watchlist, alert and notification commands and nothing else', () => {
+      const locked = new Set(build({ THNDR_WRITES: 'off' }).app.useCases.map((u) => u.name));
+      const removed = build()
+        .app.useCases.map((u) => u.name)
+        .filter((name) => !locked.has(name));
+      expect(removed.sort()).toEqual([
+        'create_alert',
+        'create_watchlist',
+        'delete_alert',
+        'delete_watchlist',
+        'edit_watchlist',
+        'mark_notifications_read',
+        'update_alert',
+      ]);
+    });
+
+    it('still logs in and reads, and refuses writes without calling Thndr', async () => {
+      const { app, fetch } = build({ THNDR_WRITES: 'off' });
+      conn = await connect(app.useCases, silent);
+      await conn.call('login_start', { email: 'me@example.com' });
+      await conn.call('login_verify_code', { code: '123456' });
+      expect((await conn.call('login_complete', { timeoutSeconds: 0 })).json).toMatchObject({
+        authenticated: true,
+      });
+      expect((await conn.call('get_account_summary')).json).toMatchObject({ market: 'egypt' });
+
+      const before = fetch.calls.length;
+      for (const client of [app.api, app.krakend, app.appGateway]) {
+        await expect(client.post('/users-service/watchlists', {})).rejects.toMatchObject({
+          code: 'ACCESS_DENIED',
+        });
+      }
+      expect(fetch.calls.length).toBe(before);
+    });
+  });
+
   it('builds with the real Firebase provider and default logger', () => {
     const app = compose({ ...loadConfig({}), sessionFile: join(dir, 's.json'), logLevel: 'silent' });
     expect(app.useCases.length).toBeGreaterThan(20);

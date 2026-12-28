@@ -45,6 +45,9 @@ With `THNDR_ACCOUNT=off` (privacy mode, [ADR 0024](../adr/0024-privacy-mode-and-
 removes every Portfolio use case plus `get_notifications` and `mark_notifications_read` before either delivery
 mechanism sees the list, and the authenticated HTTP clients refuse account paths with `ACCESS_DENIED` before sending.
 
+With `THNDR_WRITES=off` (write lock, same ADR) it removes every `Command` outside Identity & Access, and the
+authenticated HTTP clients refuse every method but `GET` with `ACCESS_DENIED` before sending.
+
 ## Identity & Access — [details](identity-and-access.md)
 
 | MCP tool | CLI command | Use case | Thndr endpoint(s) | IBKR equivalent |

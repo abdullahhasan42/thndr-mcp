@@ -96,6 +96,24 @@ describe('stripAccountKeys', () => {
 describe('ThndrHttpClient guard', () => {
   const tokens = { getAccessToken: vi.fn(async () => 'T'), invalidate: vi.fn() };
 
+  it('refuses every method but GET under the write lock, before any network call', async () => {
+    const fetch = fakeFetch(() => json({ ok: true }));
+    const client = new ThndrHttpClient({
+      baseUrl: 'https://api.test',
+      fetch,
+      tokenProvider: tokens,
+      runtimeVersion: '1',
+      guard: { readOnly: true },
+    });
+    await expect(client.post('/users-service/watchlists', {})).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(client.put('/x', {})).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(client.patch('/x', {})).rejects.toThrow(/unset THNDR_WRITES/);
+    await expect(client.delete('/price-alerts/v1/alerts/1')).rejects.toBeInstanceOf(AccessDeniedError);
+    expect(fetch.calls).toHaveLength(0);
+    expect(await client.get('/users-service/watchlists')).toEqual({ ok: true });
+    expect(fetch.calls).toHaveLength(1);
+  });
+
   it('refuses denied paths and strips account keys from allowed ones', async () => {
     const fetch = fakeFetch(() => json({ assets: [{ last_price: 1, cash: 2 }] }));
     const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };

@@ -43,7 +43,7 @@ export class FeatureDisabledError extends ApplicationError {
   readonly code = 'FEATURE_DISABLED';
 }
 
-/** The request was refused locally by privacy mode (ADR 0024); nothing was sent to Thndr. */
+/** The request was refused locally by privacy mode or the write lock (ADR 0024); nothing was sent to Thndr. */
 export class AccessDeniedError extends ApplicationError {
   readonly code = 'ACCESS_DENIED';
 }

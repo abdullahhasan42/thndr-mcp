@@ -19,6 +19,12 @@ export interface AppConfig {
    */
   accountAccess: boolean;
   /**
+   * Writes to Thndr. On when `THNDR_WRITES` is unset or `on`; `off` (or any value it does not recognise) turns on the
+   * write lock (ADR 0024): the only commands registered are the login steps and logout, and the HTTP client refuses
+   * every method but GET.
+   */
+  allowWrites: boolean;
+  /**
    * Login on demand in the MCP server (`THNDR_LOGIN_ON_DEMAND`). On by default; `off` makes a call without a session
    * fail with its auth error instead of opening the browser login page, for unattended callers.
    */
@@ -41,6 +47,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 thndr-mcp',
     deviceName: env.THNDR_DEVICE_NAME || 'thndr-mcp',
     accountAccess: isOnOrUnset(env.THNDR_ACCOUNT),
+    allowWrites: isOnOrUnset(env.THNDR_WRITES),
     loginOnDemand: !isOff(env.THNDR_LOGIN_ON_DEMAND),
   };
 }
