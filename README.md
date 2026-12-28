@@ -16,6 +16,12 @@
 > liability arising from its use.**
 > Read the [Disclaimer](#disclaimer) before using it.
 
+> [!TIP]
+> **Thndr now has its own official MCP server, and it is the better choice for most people:** `https://mcp.thndr.app/mcp`
+> ([docs](https://docs.thndr.app/reference)). Thndr runs and supports it, you sign in on Thndr's own page and choose
+> which tools to allow, and it can propose orders for you to approve in the Thndr app.
+> See [which one to use](#official-server-or-thndr-mcp).
+
 An **unofficial, community** toolkit for [Thndr](https://thndr.app), the broker for the Egyptian Exchange (EGX), US
 stocks (NYSE, Nasdaq and ETFs, through Alpaca) and the Abu Dhabi Securities Exchange (ADX), with two
 interfaces that offer **exactly the same use cases**:
@@ -31,12 +37,23 @@ Both are generated from the same list of use-case classes and run them through o
 ([ADR 0013](docs/adr/0013-persisted-login-flow-and-shared-session.md)).
 
 > [!IMPORTANT]
-> Thndr publishes no API. This project uses the private API of Thndr's own web platform
+> Apart from its official MCP server, Thndr publishes no API. This project uses the private API of Thndr's own web platform
 > [ThndrX](https://x.thndr.app), reverse-engineered from its public JavaScript (see [`docs/api`](docs/api)). It is
 > not affiliated with or endorsed by Thndr. It may break when Thndr changes things. See the [Disclaimer](#disclaimer).
 
 **Currently read-only for money ([ADR 0006](docs/adr/0006-trading-safety.md)):** neither interface places, modifies or cancels
 orders and never moves funds. Trade in the Thndr app.
+
+## Official server or thndr-mcp?
+
+Start with [Thndr's official MCP server](https://docs.thndr.app/reference) for your portfolio, savings, orders,
+watchlists, alerts and EGX prices. Use thndr-mcp if you need something it does not list (as of December 2026):
+
+- the US and UAE markets and the simulator (the official server works with EGX accounts)
+- company financials with a sector comparison, market depth, recent trades and stock screeners
+- a command-line interface for scripts
+
+You can use both. They are separate connections with separate logins, so give them different names in your AI client.
 
 ## Requirements
 
