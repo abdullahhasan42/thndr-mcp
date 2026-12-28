@@ -104,9 +104,10 @@ export function compose(config: AppConfig, overrides: CompositionOverrides = {})
   const identity = overrides.identity
     ? overrides.identity(persistence)
     : new FirebaseIdentityProvider(persistence);
-  // Privacy mode guards every client that carries the session token. The login clients (no token provider) are left
-  // alone: login is a sequence of POSTs and reads no account data.
+  // Privacy mode and the write lock guard every client that carries the session token. The login clients (no token
+  // provider) are left alone: login is a sequence of POSTs and reads no account data.
   const dataGuard: RequestGuard = {
+    readOnly: !config.allowWrites,
     denyPath: config.accountAccess ? undefined : isAccountPath,
     stripKeys: config.accountAccess ? undefined : ACCOUNT_KEY_RE,
   };
@@ -231,8 +232,11 @@ export function compose(config: AppConfig, overrides: CompositionOverrides = {})
     new MarkNotificationsRead(engagement),
   ];
 
-  /** What this deployment exposes: privacy mode removes use cases before the MCP server or the CLI see them. */
-  const useCases = applyAccessPolicy(allUseCases, { accountAccess: config.accountAccess });
+  /** What this deployment exposes: both switches remove use cases before the MCP server or the CLI see them. */
+  const useCases = applyAccessPolicy(allUseCases, {
+    accountAccess: config.accountAccess,
+    allowWrites: config.allowWrites,
+  });
 
   return { useCases, logger, api, krakend, appGateway };
 }

@@ -209,16 +209,16 @@ for Egypt, and US/UAE price history is closing prices only — so a tool asked f
 | Portfolio | `get_savings` | Thndr savings ("Clouds") with amounts, gains and current yields | `THNDR_ACCOUNT=off` |
 | Engagement | `get_watchlists` | All watchlists with their instruments |  |
 | Engagement | `get_watchlist` | One watchlist with its instruments |  |
-| Engagement | `create_watchlist` | Receipt with the new watchlist id |  |
-| Engagement | `edit_watchlist` | Receipt of the rename and the instruments added or removed |  |
-| Engagement | `delete_watchlist` | Receipt of the deletion |  |
+| Engagement | `create_watchlist` | Receipt with the new watchlist id | `THNDR_WRITES=off` |
+| Engagement | `edit_watchlist` | Receipt of the rename and the instruments added or removed | `THNDR_WRITES=off` |
+| Engagement | `delete_watchlist` | Receipt of the deletion | `THNDR_WRITES=off` |
 | Engagement | `get_alerts` | Price alerts, optionally for one instrument, paged |  |
 | Engagement | `get_alert` | One price alert |  |
-| Engagement | `create_alert` | Receipt with the new alert id |  |
-| Engagement | `update_alert` | Receipt with the replacement alert's id and `previousId` |  |
-| Engagement | `delete_alert` | Receipt of the deletion |  |
+| Engagement | `create_alert` | Receipt with the new alert id | `THNDR_WRITES=off` |
+| Engagement | `update_alert` | Receipt with the replacement alert's id and `previousId` | `THNDR_WRITES=off` |
+| Engagement | `delete_alert` | Receipt of the deletion | `THNDR_WRITES=off` |
 | Engagement | `get_notifications` | In-app notifications (fills, rejections, triggered alerts), newest first | `THNDR_ACCOUNT=off` |
-| Engagement | `mark_notifications_read` | Receipt of the notifications marked read | `THNDR_ACCOUNT=off` |
+| Engagement | `mark_notifications_read` | Receipt of the notifications marked read | `THNDR_ACCOUNT=off` or `THNDR_WRITES=off` |
 
 </details>
 
@@ -250,6 +250,19 @@ The setting covers only the process it is set on. An agent that can also run com
 reach the saved session, so keep the session out of its reach if you need real isolation
 ([ADR 0024](docs/adr/0024-privacy-mode-and-write-lock.md)).
 
+## Write lock
+
+Set `THNDR_WRITES=off` to stop an agent from changing your watchlists, alerts and notifications, for example in a
+scheduled job ([ADR 0024](docs/adr/0024-privacy-mode-and-write-lock.md)). Unset or `on`, every tool is available. Any
+value it does not recognise also turns the lock on.
+
+- The six watchlist and alert commands (create, edit or update, delete) and `mark_notifications_read` are removed from
+  the MCP server and the CLI. The login steps and `logout` stay.
+- Every HTTP client that carries the session token refuses any method but `GET` with `ACCESS_DENIED` before sending.
+  The login clients carry no token, so logging in and renewing the session still work.
+
+You can combine it with privacy mode. It covers only the process it is set on, with the same limits as privacy mode.
+
 ## Configuration
 
 | Variable | Default | Purpose |
@@ -262,6 +275,7 @@ reach the saved session, so keep the session out of its reach if you need real i
 | `THNDR_USER_AGENT` | Chrome-like | User agent of HTTP requests to Thndr |
 | `THNDR_DEVICE_NAME` | `thndr-mcp` | Device name in the login approval link (shown as a QR code; keep it short) |
 | `THNDR_ACCOUNT` | on | `off` (or any value other than `on`, `true`, `1`, `yes`) turns on [privacy mode](#privacy-mode): no portfolio or notification tools, account paths refused |
+| `THNDR_WRITES` | on | `off` (or any value other than `on`, `true`, `1`, `yes`) turns on the [write lock](#write-lock): no watchlist, alert or notification changes, only `GET` requests with the session token |
 | `THNDR_LOGIN_ON_DEMAND` | on | The MCP server opens the browser login page when a call finds no session; `off` makes the call fail with its auth error instead, for unattended callers |
 
 ## Development

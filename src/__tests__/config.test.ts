@@ -15,6 +15,7 @@ describe('loadConfig', () => {
     expect(c.userAgent).toContain('thndr-mcp');
     expect(c.deviceName).toBe('thndr-mcp');
     expect(c.accountAccess).toBe(true);
+    expect(c.allowWrites).toBe(true);
     expect(c.loginOnDemand).toBe(true);
   });
 
@@ -29,6 +30,7 @@ describe('loadConfig', () => {
       THNDR_USER_AGENT: 'ua',
       THNDR_DEVICE_NAME: 'my-laptop',
       THNDR_ACCOUNT: 'off',
+      THNDR_WRITES: 'off',
       THNDR_LOGIN_ON_DEMAND: 'off',
     });
     expect(c).toEqual({
@@ -41,6 +43,7 @@ describe('loadConfig', () => {
       userAgent: 'ua',
       deviceName: 'my-laptop',
       accountAccess: false,
+      allowWrites: false,
       loginOnDemand: false,
     });
   });
@@ -51,6 +54,15 @@ describe('loadConfig', () => {
     }
     for (const value of [undefined, '', ' ', 'on', 'ON', 'true', '1', ' yes ']) {
       expect(loadConfig({ THNDR_ACCOUNT: value }).accountAccess).toBe(true);
+    }
+  });
+
+  it('turns the write lock on for off and for any value it does not recognise', () => {
+    for (const value of ['off', 'OFF', '0', 'no', ' false ', 'disabled', 'of']) {
+      expect(loadConfig({ THNDR_WRITES: value }).allowWrites).toBe(false);
+    }
+    for (const value of [undefined, '', ' ', 'on', 'ON', 'true', '1', ' yes ']) {
+      expect(loadConfig({ THNDR_WRITES: value }).allowWrites).toBe(true);
     }
   });
 

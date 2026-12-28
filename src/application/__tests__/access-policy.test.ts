@@ -20,7 +20,7 @@ const names = (list: UseCase[]) => list.map((u) => u.name);
 
 describe('access policy', () => {
   it('privacy mode keeps login, market data, watchlists and alerts', () => {
-    expect(names(applyAccessPolicy(ALL, { accountAccess: false }))).toEqual([
+    expect(names(applyAccessPolicy(ALL, { accountAccess: false, allowWrites: true }))).toEqual([
       'login_start',
       'auth_status',
       'get_price_history',
@@ -29,12 +29,34 @@ describe('access policy', () => {
     ]);
   });
 
-  it('account access keeps the full list', () => {
-    expect(applyAccessPolicy(ALL, { accountAccess: true })).toHaveLength(ALL.length);
+  it('the write lock keeps login and every query', () => {
+    expect(names(applyAccessPolicy(ALL, { accountAccess: true, allowWrites: false }))).toEqual([
+      'login_start',
+      'auth_status',
+      'get_price_history',
+      'get_account_summary',
+      'get_watchlists',
+      'get_notifications',
+    ]);
+  });
+
+  it('both switches together keep login, market data and watchlist reads', () => {
+    expect(names(applyAccessPolicy(ALL, { accountAccess: false, allowWrites: false }))).toEqual([
+      'login_start',
+      'auth_status',
+      'get_price_history',
+      'get_watchlists',
+    ]);
+  });
+
+  it('account access with writes keeps the full list', () => {
+    expect(applyAccessPolicy(ALL, { accountAccess: true, allowWrites: true })).toHaveLength(ALL.length);
   });
 
   it('never removes login commands', () => {
-    expect(isAllowed(stub('login_complete', 'identity', 'command'), { accountAccess: false })).toBe(true);
+    const locked = { accountAccess: false, allowWrites: false };
+    expect(isAllowed(stub('login_complete', 'identity', 'command'), locked)).toBe(true);
+    expect(isAllowed(stub('logout', 'identity', 'command'), locked)).toBe(true);
   });
 
   it('lists the personal engagement use cases', () => {

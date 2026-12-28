@@ -9,8 +9,10 @@ import type { AccessTokenProvider } from '../../application/ports/access-token-p
 import type { Logger } from '../../application/ports/logger';
 import { stripAccountKeys } from './account-guard';
 
-/** Local guards a client applies before anything reaches Thndr (privacy mode, ADR 0024). */
+/** Local guards a client applies before anything reaches Thndr (privacy mode and write lock, ADR 0024). */
 export interface RequestGuard {
+  /** Refuse every method but GET (write lock). */
+  readOnly?: boolean;
   /** Refuse paths this returns true for (account endpoints in privacy mode). */
   denyPath?: (path: string) => boolean;
   /** Remove keys matching this pattern from every successful response, at any depth. */
@@ -42,7 +44,7 @@ export interface ThndrHttpClientOptions {
   userAgent?: string;
   /** Waits before retrying a rate-limited read (tests inject a fake). */
   sleep?: (ms: number) => Promise<void>;
-  /** Privacy guard; none by default. */
+  /** Privacy mode and write lock guard; none by default. */
   guard?: RequestGuard;
 }
 
@@ -153,6 +155,11 @@ export class ThndrHttpClient {
 
   /** Throws before any network call when the guard refuses `method path`. */
   private enforceGuard(method: HttpMethod, path: string): void {
+    if (this.options.guard?.readOnly && method !== 'GET') {
+      throw new AccessDeniedError(
+        `Write lock: ${method} ${path} changes data at Thndr and was not sent (unset THNDR_WRITES to allow it).`,
+      );
+    }
     if (this.options.guard?.denyPath?.(path)) {
       throw new AccessDeniedError(
         `Privacy mode: ${method} ${path} reads account data and was not sent (unset THNDR_ACCOUNT to allow it).`,
