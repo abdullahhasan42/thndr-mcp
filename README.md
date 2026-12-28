@@ -19,7 +19,8 @@
 > [!TIP]
 > **Thndr now has its own official MCP server, and it is the better choice for most people:** `https://mcp.thndr.app/mcp`
 > ([docs](https://docs.thndr.app/reference)). Thndr runs and supports it, you sign in on Thndr's own page and choose
-> which tools to allow, and it can propose orders for you to approve in the Thndr app.
+> which tools to allow. It can also propose orders for you to approve in the Thndr app, which Thndr is rolling out
+> gradually.
 > See [which one to use](#official-server-or-thndr-mcp).
 
 An **unofficial, community** toolkit for [Thndr](https://thndr.app), the broker for the Egyptian Exchange (EGX), US
